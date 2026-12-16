@@ -19,3 +19,5 @@ ATT&CK data © The MITRE Corporation, used under its terms of use.
     python -m intel ingest
     python -m intel plan "APT29"                 # ranked mitigations for a threat
     python -m intel ask "Is CVE-2021-44228 exploited?"
+    python -m intel match "T1566.001 T1059.001 T1003.001"   # which groups use these?
+    python -m intel detect "T1059.001"                      # logs and events to watch

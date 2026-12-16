@@ -1,5 +1,5 @@
 import json, os, sys
-from . import cve, defend
+from . import cve, defend, detect, match
 from .ingest import build_file
 from .query import ask
 
@@ -26,7 +26,34 @@ def show_plan(text):
     for attack_id, name, n in p["actions"]:
         print(f"  {attack_id} {name}: mapped to {n} of them")
     print(f"  {p['unmitigated']} have no mapped mitigation: plan detection for them.")
+    if p["unmitigated_ids"]:
+        print("  Detect first: " + ", ".join(p["unmitigated_ids"][:8]) + '  (run: python -m intel detect "T...")')
     print("Coverage shows MITRE's mappings, not proof that the risk is removed.")
+
+def show_match(text):
+    r = match.match(DB, text)
+    if r["status"] == "need_more":
+        return print(f"Found {r['found']} technique(s). Give at least 2 (IDs like T1566.001) to compare.")
+    print(f"{r['observed']} techniques compared. Techniques few groups use count for more.")
+    for name, attack_id, n, score in r["groups"]:
+        print(f"  {attack_id} {name}: matches {n} of {r['observed']} (score {score:.2f})")
+    print("A lead, not attribution: many groups share techniques.")
+
+def show_detect(text):
+    g = detect.guide(DB, text)
+    if g["status"] != "ok":
+        return print(g["status"])
+    for t in g["techniques"]:
+        print(t["technique"])
+        if not t["rows"]:
+            print("  no detection strategy listed by ATT&CK")
+        seen = {}
+        for det_id, title, platform, source, channel in t["rows"]:
+            seen.setdefault((det_id, title), {}).setdefault(platform, []).append(f"{source} ({channel})" if channel else source)
+        for (det_id, title), platforms in seen.items():
+            print(f"  {det_id} {title}")
+            for platform, sources in platforms.items():
+                print(f"    {platform}: " + "; ".join(list(dict.fromkeys(sources))[:4]))
 
 args = sys.argv[1:]
 if args == ["ingest"]:
@@ -34,9 +61,15 @@ if args == ["ingest"]:
     if os.path.exists("data/kev.json"):
         with open("data/kev.json", encoding="utf-8") as f:
             cve.load(DB, json.load(f))
+    with open("data/attack.json", encoding="utf-8") as f:
+        detect.load(DB, json.load(f))
     print("Loaded into", DB)
 elif len(args) == 2 and args[0] == "plan":
     show_plan(args[1])
+elif len(args) == 2 and args[0] == "match":
+    show_match(args[1])
+elif len(args) == 2 and args[0] == "detect":
+    show_detect(args[1])
 elif len(args) == 2 and args[0] == "ask":
     cves = cve.PATTERN.findall(args[1])
     if cves:
@@ -48,4 +81,4 @@ elif len(args) == 2 and args[0] == "ask":
         for f in result["facts"]:
             print(f"  {f['subject']} {f['relation']} {f['object']}")
 else:
-    print('Usage: python -m intel ingest | ask "question" | plan "threat name"')
+    print('Usage: python -m intel ingest | ask "question" | plan "threat" | match "T1.. T1.." | detect "T1.."')

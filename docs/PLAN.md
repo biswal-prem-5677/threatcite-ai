@@ -4,7 +4,7 @@
 
 **Jobs:** 1 understand a threat; 2 know what to do first (defence plan); 3 decide if a CVE is urgent; 4 match what I see to known actors; 5 detect it; 6 ask in plain language.
 
-**Status:** 1, 2 and 3 built (3 uses CISA KEV only). Next: 4, then 5, then AI answers with citations.
+**Status:** 1 to 5 built (3 uses CISA KEV only). Next: 6 (AI answers with citations), web page, deployment.
 
 ## Features, in build order (each stage must pass its check before the next)
 | Stage | Features | Done when |

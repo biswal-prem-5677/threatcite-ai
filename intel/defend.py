@@ -22,8 +22,10 @@ def plan(path, text, top=5):
         actions = db.execute(f"SELECT e.attack_id, e.name, COUNT(DISTINCT f.dst) {base} "
                              "GROUP BY e.id ORDER BY 3 DESC, e.name LIMIT ?", d + [top]).fetchall()
         covered = db.execute(f"SELECT COUNT(DISTINCT f.dst) {base}", d).fetchone()[0]
+        gone = [r[0] for r in db.execute(f"SELECT attack_id FROM entity WHERE id IN ({marks(d)}) AND id NOT IN "
+                                         f"(SELECT f.dst {base}) ORDER BY attack_id", d + d)]
         names = [r[0] for r in db.execute(f"SELECT name FROM entity WHERE id IN ({m}) ORDER BY name", ids)]
     finally:
         db.close()
     return {"status": "ok", "matched": names, "techniques": len(direct), "through_software": len(via),
-            "unmitigated": len(direct) - covered, "actions": actions}
+            "unmitigated": len(direct) - covered, "unmitigated_ids": gone, "actions": actions}
