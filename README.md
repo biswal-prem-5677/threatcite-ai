@@ -21,3 +21,13 @@ ATT&CK data © The MITRE Corporation, used under its terms of use.
     python -m intel ask "Is CVE-2021-44228 exploited?"
     python -m intel match "T1566.001 T1059.001 T1003.001"   # which groups use these?
     python -m intel detect "T1059.001"                      # logs and events to watch
+
+## Web app
+
+    pip install -r requirements.txt
+    python -m intel fetch && python -m intel ingest
+    uvicorn intel.api:app --port 8000          # open http://localhost:8000
+    docker build -t threatcite . && docker run -p 8000:8000 threatcite
+
+Settings: `RATE_LIMIT` (requests per minute per client, default 60), `TRUST_PROXY=1` only behind your own proxy, `INTEL_DB` (database path).
+Data is a snapshot from build time. Rebuild the image to refresh it.

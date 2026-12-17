@@ -24,4 +24,6 @@ def match(path, text, top=5):
         g[2] += 1
         g[3] += 1 / users[tech]  # a technique few groups use says more than a common one
     ranked = sorted(groups.values(), key=lambda g: (-round(g[3], 6), g[0]))[:top]
-    return {"status": "ok" if ranked else "no_groups", "observed": len(seen), "groups": [tuple(g) for g in ranked]}
+    best = round(ranked[0][3], 6) if ranked else 0
+    tied = sum(1 for g in groups.values() if round(g[3], 6) == best)
+    return {"status": "ok" if ranked else "no_groups", "observed": len(seen), "tied": tied, "groups": [tuple(g) for g in ranked]}

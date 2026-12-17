@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>threatcite-ai</title>
+<style>
+:root{--bg:#f6f8fa;--ink:#11181f;--mut:#4a5663;--rule:#cdd5dd;--acc:#00695c;--on:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--ink:#e6ebf0;--mut:#9aa7b4;--rule:#2b343d;--acc:#5fd0bf;--on:#0f1419}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:2rem 1rem 3rem}
+h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:600}
+h1{font-size:1.9rem;margin:0 0 .25rem}h2{font-size:1.1rem;margin:0 0 .4rem}
+.lead,.note,#help,footer{color:var(--mut)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.tabs{display:flex;gap:1.25rem;margin:1.5rem 0 .5rem;border-bottom:1px solid var(--rule)}
+.tab{padding:.5rem 0;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-pressed=true]{border-color:var(--acc);font-weight:600}
+form{display:flex;gap:.5rem;margin:.75rem 0}
+input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:.7rem .8rem;color:var(--ink);background:var(--bg);border:2px solid var(--rule);border-radius:4px}
+.go{background:var(--acc);color:var(--on);padding:.7rem 1.2rem;border-radius:4px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.25rem 0 1.5rem}
+.chip{color:var(--acc);text-decoration:underline;padding:.2rem 0;font-size:.95rem}
+section{border-left:3px solid var(--acc);padding-left:1rem;margin:1.25rem 0}
+section p{margin:.3rem 0}section p.strong{font-weight:600;margin-top:.8rem}
+a{color:var(--acc)}footer{margin-top:2.5rem;font-size:.9rem}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style></head><body><main>
+<h1>threatcite-ai</h1>
+<p class="lead">Ask about attackers, malware, CVEs and defences. Answers come straight from MITRE ATT&amp;CK and CISA data.</p>
+<div class="tabs" id="tabs" role="group" aria-label="What do you want to do?"></div>
+<p id="help"></p>
+<form id="f"><input id="q" aria-label="Your question" maxlength="500" autocomplete="off"><button class="go">Search</button></form>
+<div class="chips" id="chips"></div>
+<div id="out" aria-live="polite"></div>
+<footer>Data: MITRE ATT&amp;CK Enterprise and the CISA Known Exploited Vulnerabilities list. Results are leads, not proof. Check the source before you act.</footer>
+</main><script>
+const $=id=>document.getElementById(id),out=$("out"),q=$("q");
+const MODES={ask:["Ask","Which groups use Mimikatz?",["Which groups use Mimikatz?","How do I mitigate phishing?","Is CVE-2021-44228 exploited?"]],
+plan:["Defend","APT29",["APT29","Lazarus Group","Cobalt Strike"]],
+match:["Match","T1566.001 T1059.001 T1003.001",["T1566.001 T1059.001 T1003.001"]],
+detect:["Detect","T1059.001",["T1059.001","T1003.001"]]};
+const HELP={ask:"Ask who uses what, how to mitigate something, or whether a CVE is being exploited.",plan:"Name a group, tool or technique to see which mitigations cover the most of its techniques.",match:"List techniques you have seen to find which known groups use them.",detect:"Give a technique to see which logs and events to watch."};
+const SAY={unknown_entity:"No known name found. Try an ATT&CK name like APT29 or an ID like T1059.",no_facts:"Those names are known, but no link between them is recorded.",too_long:"Keep it under 500 characters.",need_more:"Give at least two technique IDs, like T1566.001 and T1059.001.",no_techniques:"No techniques are recorded for that.",unknown_technique:"Give a technique name or ID, like T1059.001.",no_groups:"No known group uses those techniques.",not_loaded:"This server has no data loaded."};
+let mode="ask";
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function link(id){if(!/^(DET\d{4}|[GSMCT]\d{4}(\.\d{3})?)$/.test(id))return document.createTextNode(id);
+const p=id.startsWith("DET")?"detectionstrategies/"+id:{G:"groups/",S:"software/",M:"mitigations/",C:"campaigns/",T:"techniques/"}[id[0]]+id.replace(".","/");
+const a=el("a",id);a.href="https://attack.mitre.org/"+p;a.target="_blank";a.rel="noopener noreferrer";return a}
+function sec(t){const s=el("section");s.append(el("h2",t));out.append(s);return s}
+function line(s,...parts){const p=el("p");p.append(...parts);s.append(p);return p}
+function show(r){out.replaceChildren();
+if(r.detail||r.error)return line(sec("Check your input"),r.error||"Enter 2 to 500 characters.");
+if(r.status&&r.status!=="ok"&&SAY[r.status])return line(sec("No answer"),SAY[r.status]);
+if(r.kind==="cve")return r.items.forEach(({id,record:c})=>{
+if(c==="not_loaded")return line(sec(id),SAY.not_loaded);
+if(!c)return line(sec(id),"Not in CISA's known-exploited list. That does not mean it is safe.");
+const s=sec(id+" is known to be exploited");line(s,c.vendorProject+" "+c.product+", added "+c.dateAdded+".");
+line(s,"CISA says: "+c.requiredAction);line(s,"Used in ransomware campaigns: "+c.knownRansomwareCampaignUse+".");
+line(s,"CISA does not say which group exploits it.").className="note"});
+if(r.facts){const s=sec(r.total+" facts found"+(r.total>r.facts.length?", showing "+r.facts.length:""));r.facts.forEach(f=>line(s,f.subject+" "+f.relation+" "+f.object));return}
+if(r.actions){const s=sec(r.matched.join(", ")+": "+r.techniques+" reported techniques");
+line(s,"Do these first. Each covers the most of those techniques.").className="note";
+r.actions.forEach(([id,n,c])=>line(s,link(id)," "+n+" covers "+c));
+if(r.unmitigated_ids.length){const d=sec(r.unmitigated+" techniques have no mapped mitigation. Detect them instead.");
+line(d,...r.unmitigated_ids.slice(0,12).flatMap(i=>[link(i)," "]))}
+line(sec("Limits"),"Based on MITRE's mappings for directly reported techniques (+"+r.through_software+" more possible through its software). It does not prove the risk is removed.").className="note";return}
+if(r.groups){const s=sec(r.observed+" techniques compared");r.groups.forEach(([n,id,m])=>line(s,link(id)," "+n+": matches "+m+" of "+r.observed));
+if(r.tied>1)line(s,r.tied+" groups tie for the top score, so this order is arbitrary. Add more techniques.").className="note";
+line(s,"A lead, not attribution. Many groups share techniques.").className="note";return}
+if(r.techniques)r.techniques.forEach(t=>{const s=sec(t.technique);
+if(!t.rows.length)return line(s,"ATT&CK lists no detection strategy for this technique.");
+const by={};t.rows.forEach(([d,title,plat,src,ch])=>{const e=(by[d]??={title,p:{}});(e.p[plat]??=new Set()).add(ch?src+" ("+ch+")":src)});
+Object.entries(by).forEach(([d,e])=>{line(s,link(d)," "+e.title).className="strong";Object.entries(e.p).forEach(([p,set])=>line(s,p+": "+[...set].slice(0,6).join("; ")))})})}
+async function run(text){if(text.trim().length<2)return;out.replaceChildren(el("p","Looking up...","note"));
+try{const r=await fetch("/api/"+mode+"?q="+encodeURIComponent(text));show(await r.json())}catch{show({error:"Could not reach the server. Try again."})}}
+$("f").onsubmit=e=>{e.preventDefault();run(q.value)};
+function setMode(m){mode=m;const[,ph,ex]=MODES[m];q.placeholder=ph;$("help").textContent=HELP[m];
+$("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+$("chips").replaceChildren(...ex.map(t=>{const b=el("button",t,"chip");b.type="button";b.onclick=()=>{q.value=t;run(t)};return b}));out.replaceChildren()}
+for(const[m,[label]]of Object.entries(MODES)){const b=el("button",label,"tab");b.type="button";b.dataset.mode=m;b.onclick=()=>setMode(m);$("tabs").append(b)}
+setMode("ask");
+</script></body></html>

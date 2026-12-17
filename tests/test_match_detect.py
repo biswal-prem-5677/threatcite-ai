@@ -40,3 +40,10 @@ class MatchDetectTests(unittest.TestCase):
         t = detect.guide(self.db, "T9001")["techniques"][0]
         self.assertEqual(t["rows"], [("DET0001", "Detect Alpha", "Windows", "WinEventLog:Sysmon", "EventCode=1")])
         self.assertEqual(detect.guide(self.db, "T9002")["techniques"][0]["rows"], [])
+
+class TieTests(unittest.TestCase):
+    def test_ties_are_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = os.path.join(d, "t.db")
+            build(DATA, db)
+            self.assertEqual(match.match(db, "T9001 T9003")["tied"], 2)

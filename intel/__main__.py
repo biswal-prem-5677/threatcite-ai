@@ -4,6 +4,8 @@ from .ingest import build_file
 from .query import ask
 
 DB = "data/attack.db"
+SOURCES = {"attack": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json",
+           "kev": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"}
 
 def show_cve(cve_id):
     r = cve.lookup(DB, cve_id)
@@ -37,6 +39,8 @@ def show_match(text):
     print(f"{r['observed']} techniques compared. Techniques few groups use count for more.")
     for name, attack_id, n, score in r["groups"]:
         print(f"  {attack_id} {name}: matches {n} of {r['observed']} (score {score:.2f})")
+    if r["tied"] > 1:
+        print(f"{r['tied']} groups tie for the top score, so this order is arbitrary. Add more techniques.")
     print("A lead, not attribution: many groups share techniques.")
 
 def show_detect(text):
@@ -56,7 +60,13 @@ def show_detect(text):
                 print(f"    {platform}: " + "; ".join(list(dict.fromkeys(sources))[:4]))
 
 args = sys.argv[1:]
-if args == ["ingest"]:
+if args == ["fetch"]:
+    import urllib.request
+    os.makedirs("data", exist_ok=True)
+    for name, url in SOURCES.items():
+        urllib.request.urlretrieve(url, f"data/{name}.json")
+    print("Downloaded to data/")
+elif args == ["ingest"]:
     build_file("data/attack.json", DB)
     if os.path.exists("data/kev.json"):
         with open("data/kev.json", encoding="utf-8") as f:
@@ -81,4 +91,4 @@ elif len(args) == 2 and args[0] == "ask":
         for f in result["facts"]:
             print(f"  {f['subject']} {f['relation']} {f['object']}")
 else:
-    print('Usage: python -m intel ingest | ask "question" | plan "threat" | match "T1.. T1.." | detect "T1.."')
+    print('Usage: python -m intel fetch | ingest | ask "question" | plan "threat" | match "T1.. T1.." | detect "T1.."')
