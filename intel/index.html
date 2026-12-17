@@ -22,12 +22,14 @@ input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:.7rem .8rem;color
 section{border-left:3px solid var(--acc);padding-left:1rem;margin:1.25rem 0}
 section p{margin:.3rem 0}section p.strong{font-weight:600;margin-top:.8rem}
 a{color:var(--acc)}footer{margin-top:2.5rem;font-size:.9rem}
+details{margin:.5rem 0}summary{cursor:pointer;color:var(--mut)}.opt{display:inline-block;margin:.2rem 1rem .2rem 0}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style></head><body><main>
 <h1>threatcite-ai</h1>
 <p class="lead">Ask about attackers, malware, CVEs and defences. Answers come straight from MITRE ATT&amp;CK and CISA data.</p>
 <div class="tabs" id="tabs" role="group" aria-label="What do you want to do?"></div>
 <p id="help"></p>
+<details id="env"><summary id="envsum">My environment (optional)</summary><p class="note">Plans hide techniques that do not apply to what you run. Saved in this browser only.</p><div id="plats"></div></details>
 <form id="f"><input id="q" aria-label="Your question" maxlength="500" autocomplete="off"><button class="go">Search</button></form>
 <div class="chips" id="chips"></div>
 <div id="out" aria-live="polite"></div>
@@ -37,9 +39,10 @@ const $=id=>document.getElementById(id),out=$("out"),q=$("q");
 const MODES={ask:["Ask","Which groups use Mimikatz?",["Which groups use Mimikatz?","How do I mitigate phishing?","Is CVE-2021-44228 exploited?"]],
 plan:["Defend","APT29",["APT29","Lazarus Group","Cobalt Strike"]],
 match:["Match","T1566.001 T1059.001 T1003.001",["T1566.001 T1059.001 T1003.001"]],
-detect:["Detect","T1059.001",["T1059.001","T1003.001"]]};
-const HELP={ask:"Ask who uses what, how to mitigate something, or whether a CVE is being exploited.",plan:"Name a group, tool or technique to see which mitigations cover the most of its techniques.",match:"List techniques you have seen to find which known groups use them.",detect:"Give a technique to see which logs and events to watch."};
-const SAY={unknown_entity:"No known name found. Try an ATT&CK name like APT29 or an ID like T1059.",no_facts:"Those names are known, but no link between them is recorded.",too_long:"Keep it under 500 characters.",need_more:"Give at least two technique IDs, like T1566.001 and T1059.001.",no_techniques:"No techniques are recorded for that.",unknown_technique:"Give a technique name or ID, like T1059.001.",no_groups:"No known group uses those techniques.",not_loaded:"This server has no data loaded."};
+detect:["Detect","T1059.001",["T1059.001","T1003.001"]],
+new:["What's new","microsoft, fortinet",["microsoft","fortinet, ivanti"],true]};
+const HELP={ask:"Ask who uses what, how to mitigate something, or whether a CVE is being exploited.",plan:"Name a group, tool or technique to see which mitigations cover the most of its techniques.",match:"List techniques you have seen to find which known groups use them.",detect:"Give a technique to see which logs and events to watch.",new:"CISA's newly listed exploited CVEs from the last 30 days. Add product or vendor names, separated by commas, to filter."};
+const SAY={unknown_entity:"No known name found. Try an ATT&CK name like APT29 or an ID like T1059.",no_facts:"Those names are known, but no link between them is recorded.",too_long:"Keep it under 500 characters.",need_more:"Give at least two technique IDs, like T1566.001 and T1059.001.",no_techniques:"No techniques are recorded for that.",unknown_technique:"Give a technique name or ID, like T1059.001.",no_groups:"No known group uses those techniques.",not_loaded:"This server has no data loaded.",none_for_platforms:"None of its techniques apply to the platforms you selected. Change My environment above."};
 let mode="ask";
 function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function link(id){if(!/^(DET\d{4}|[GSMCT]\d{4}(\.\d{3})?)$/.test(id))return document.createTextNode(id);
@@ -57,6 +60,9 @@ if(!c)return line(sec(id),"Not in CISA's known-exploited list. That does not mea
 const s=sec(id+" is known to be exploited");line(s,c.vendorProject+" "+c.product+", added "+c.dateAdded+".");
 line(s,"CISA says: "+c.requiredAction);line(s,"Used in ransomware campaigns: "+c.knownRansomwareCampaignUse+".");
 line(s,"CISA does not say which group exploits it.").className="note"});
+if(r.items&&r.newest!==undefined){const s=sec(r.items.length+" newly exploited CVEs"+(text?" matching "+text:"")+" (latest listing: "+r.newest+")");
+if(!r.items.length)line(s,"Nothing matched in this period. Try other product names.");
+r.items.forEach(c=>{line(s,c.cveID+" "+c.vendorProject+" "+c.product+", added "+c.dateAdded+(c.knownRansomwareCampaignUse==="Known"?" (used in ransomware)":"")).className="strong";line(s,c.requiredAction)});return}
 if(r.facts){const s=sec(r.total+" facts found"+(r.total>r.facts.length?", showing "+r.facts.length:""));r.facts.forEach(f=>line(s,...ref(f.subject,f.subject_id)," "+f.relation+" ",...ref(f.object,f.object_id)));
 if(r.total>r.facts.length&&r.facts.length<200){const b=el("button","Show up to 200","chip");b.onclick=()=>run(text,false,200);s.append(b)}return}
 if(r.actions){const s=sec(r.matched.join(", ")+": "+r.techniques+" reported techniques");
@@ -64,6 +70,7 @@ line(s,"Do these first. Each covers the most of those techniques.").className="n
 r.actions.forEach(([id,n,c])=>line(s,link(id)," "+n+" covers "+c));
 if(r.unmitigated_ids.length){const d=sec(r.unmitigated+" techniques have no mapped mitigation. Detect them instead.");
 line(d,...r.unmitigated_ids.slice(0,12).flatMap(i=>[link(i)," "]))}
+if(r.filtered_out>0)line(sec("Hidden by My environment"),r.filtered_out+" techniques do not apply to the platforms you selected.").className="note";
 line(sec("Limits"),"Based on MITRE's mappings for directly reported techniques (+"+r.through_software+" more possible through its software). It does not prove the risk is removed.").className="note";return}
 if(r.groups){const s=sec(r.observed+" techniques compared");r.groups.forEach(([n,id,m])=>line(s,link(id)," "+n+": matches "+m+" of "+r.observed));
 if(r.tied>1)line(s,r.tied+" groups tie for the top score, so this order is arbitrary. Add more techniques.").className="note";
@@ -72,14 +79,20 @@ if(r.techniques)r.techniques.forEach(t=>{const s=sec(t.technique);
 if(!t.rows.length)return line(s,"ATT&CK lists no detection strategy for this technique.");
 const by={};t.rows.forEach(([d,title,plat,src,ch])=>{const e=(by[d]??={title,p:{}});(e.p[plat]??=new Set()).add(ch?src+" ("+ch+")":src)});
 Object.entries(by).forEach(([d,e])=>{line(s,link(d)," "+e.title).className="strong";Object.entries(e.p).forEach(([p,set])=>line(s,p+": "+[...set].slice(0,6).join("; ")))})})}
-async function run(text,push=true,limit=25){if(text.trim().length<2)return;out.replaceChildren(el("p","Looking up...","note"));
+function addCopy(){const b=el("button","Copy as text","chip");b.type="button";b.onclick=async()=>{try{await navigator.clipboard.writeText(location.href+"\n\n"+out.innerText.replace("Copy as text","").trim());b.textContent="Copied"}catch{b.textContent="Copy is not allowed here"}};out.append(b)}
+async function run(text,push=true,limit=25){if(!MODES[mode][3]&&text.trim().length<2)return;out.replaceChildren(el("p","Looking up...","note"));
 if(push)history.pushState(null,"","?m="+mode+"&q="+encodeURIComponent(text));
-try{const r=await fetch("/api/"+mode+"?q="+encodeURIComponent(text)+(limit>25?"&limit="+limit:""));show(await r.json(),text)}catch{show({error:"Could not reach the server. Try again."})}}
+try{const r=await fetch("/api/"+mode+"?q="+encodeURIComponent(text)+(limit>25?"&limit="+limit:"")+(mode==="plan"&&plats().length?"&p="+encodeURIComponent(plats().join(",")):""));show(await r.json(),text);if(out.querySelector("section"))addCopy()}catch{show({error:"Could not reach the server. Try again."})}}
 $("f").onsubmit=e=>{e.preventDefault();run(q.value)};
 function setMode(m){mode=m;const[,ph,ex]=MODES[m];q.placeholder=ph;$("help").textContent=HELP[m];
 $("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
-$("chips").replaceChildren(...ex.map(t=>{const b=el("button",t,"chip");b.type="button";b.onclick=()=>{q.value=t;run(t)};return b}));out.replaceChildren()}
+$("chips").replaceChildren(...ex.map(t=>{const b=el("button",t,"chip");b.type="button";b.onclick=()=>{q.value=t;run(t)};return b}));out.replaceChildren();if(MODES[m][3])run(q.value,false)}
 for(const[m,[label]]of Object.entries(MODES)){const b=el("button",label,"tab");b.type="button";b.dataset.mode=m;b.onclick=()=>setMode(m);$("tabs").append(b)}
+const plats=()=>[...document.querySelectorAll("#plats input:checked")].map(i=>i.value);
+function saved(){try{return JSON.parse(localStorage.getItem("plats")||"[]")}catch{return[]}}
+const label=()=>$("envsum").textContent=plats().length?"My environment: "+plats().join(", "):"My environment (optional)";
+fetch("/api/platforms").then(r=>r.json()).then(({platforms})=>{const keep=saved();platforms.forEach(p=>{const l=el("label",null,"opt"),i=el("input");i.type="checkbox";i.value=p;i.checked=keep.includes(p);
+i.onchange=()=>{try{localStorage.setItem("plats",JSON.stringify(plats()))}catch{}label();if(mode==="plan"&&q.value)run(q.value,false)};l.append(i," "+p);$("plats").append(l)});label()}).catch(()=>{});
 function start(){const p=new URLSearchParams(location.search),m=p.get("m"),t=p.get("q");setMode(MODES[m]?m:"ask");if(t){q.value=t;run(t,false)}}
 addEventListener("popstate",start);start();
 </script></body></html>

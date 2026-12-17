@@ -2,7 +2,7 @@
 import sqlite3
 from .query import find_entities, marks
 
-def plan(path, text, top=5):
+def plan(path, text, top=5, platforms=None):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         ids = [i for _, _, found in find_entities(db, text[:500]) for i in found]
@@ -15,6 +15,17 @@ def plan(path, text, top=5):
         via = {r[0] for r in db.execute(
             "SELECT t.dst FROM fact s JOIN entity e ON e.id=s.dst AND e.kind='software' "
             f"JOIN fact t ON t.src=s.dst AND t.rel='uses' WHERE s.rel='uses' AND s.src IN ({m})", ids)} - direct
+        had = len(direct)
+        platforms = [p for p in (platforms or []) if p][:12]
+        if platforms:
+            def keep(group):
+                g = list(group)
+                return {r[0] for r in db.execute(
+                    f"SELECT DISTINCT technique FROM platform WHERE platform IN ({marks(platforms)}) "
+                    f"AND technique IN ({marks(g)})", platforms + g)} if g else set()
+            direct, via = keep(direct), keep(via)
+            if had and not direct:
+                return {"status": "none_for_platforms"}
         if not direct:
             return {"status": "no_techniques", "through_software": len(via)}
         d = list(direct)
@@ -28,4 +39,4 @@ def plan(path, text, top=5):
     finally:
         db.close()
     return {"status": "ok", "matched": names, "techniques": len(direct), "through_software": len(via),
-            "unmitigated": len(direct) - covered, "unmitigated_ids": gone, "actions": actions}
+            "unmitigated": len(direct) - covered, "unmitigated_ids": gone, "filtered_out": had - len(direct), "actions": actions}

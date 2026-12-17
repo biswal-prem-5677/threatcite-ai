@@ -1,5 +1,5 @@
 """Web API and page."""
-import base64, hashlib, json, logging, os, re, time, uuid
+import base64, hashlib, json, logging, os, re, sqlite3, time, uuid
 from collections import defaultdict, deque
 from pathlib import Path
 from fastapi import FastAPI, Query, Request
@@ -76,8 +76,21 @@ def api_ask(q: str = Q, limit: int = Query(25, ge=1, le=200)):
     return {"kind": "facts", **ask(DB, q, limit)}
 
 @app.get("/api/plan")
-def api_plan(q: str = Q):
-    return defend.plan(DB, q)
+def api_plan(q: str = Q, p: str = Query("", max_length=200)):
+    return defend.plan(DB, q, platforms=[x.strip() for x in p.split(",")])
+
+@app.get("/api/platforms")
+def api_platforms():
+    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    try:
+        rows = db.execute("SELECT platform FROM platform GROUP BY platform ORDER BY COUNT(*) DESC").fetchall()
+    finally:
+        db.close()
+    return {"platforms": [r[0] for r in rows]}
+
+@app.get("/api/new")
+def api_new(days: int = Query(30, ge=1, le=365), q: str = Query("", max_length=200)):
+    return cve.recent(DB, days, q.split(","))
 
 @app.get("/api/match")
 def api_match(q: str = Q):

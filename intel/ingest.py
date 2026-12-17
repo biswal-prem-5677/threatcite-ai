@@ -8,6 +8,8 @@ SCHEMA = """
 CREATE TABLE meta(version TEXT);
 CREATE TABLE entity(id TEXT PRIMARY KEY, attack_id TEXT, name TEXT, kind TEXT);
 CREATE TABLE alias(name TEXT, entity_id TEXT);
+CREATE TABLE platform(technique TEXT, platform TEXT);
+CREATE INDEX platform_p ON platform(platform);
 CREATE TABLE fact(id TEXT PRIMARY KEY, src TEXT, rel TEXT, dst TEXT, note TEXT);
 CREATE INDEX fact_src ON fact(src);
 CREATE INDEX fact_dst ON fact(dst);
@@ -33,6 +35,8 @@ def build(bundle, path):
         attack_id = next((r.get("external_id") for r in o.get("external_references", [])
                           if r.get("source_name") == "mitre-attack"), None)
         ids.add(o["id"])
+        if o["type"] == "attack-pattern":
+            db.executemany("INSERT INTO platform VALUES (?,?)", [(o["id"], p) for p in o.get("x_mitre_platforms", [])])
         db.execute("INSERT INTO entity VALUES (?,?,?,?)", (o["id"], attack_id, o["name"], KINDS[o["type"]]))
         names = {o["name"], attack_id, *o.get("aliases", []), *o.get("x_mitre_aliases", [])}
         db.executemany("INSERT INTO alias VALUES (?,?)", [(n.lower(), o["id"]) for n in names if n])

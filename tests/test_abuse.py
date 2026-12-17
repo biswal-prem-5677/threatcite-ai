@@ -33,7 +33,7 @@ class AbuseTests(unittest.TestCase):
 
     def test_hostile_input_never_errors_or_changes_data(self):
         before = self.counts()
-        for mode in ("ask", "plan", "match", "detect"):
+        for mode in ("ask", "plan", "match", "detect", "new"):
             for payload in PAYLOADS:
                 r = self.c.get(f"/api/{mode}", params={"q": payload})
                 self.assertIn(r.status_code, (200, 422), (mode, payload, r.status_code))

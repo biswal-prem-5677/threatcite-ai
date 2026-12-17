@@ -82,3 +82,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.c.get("/api/ask", params={"q": "Mimikatz", "limit": 0}).status_code, 422)
         self.assertEqual(self.c.get("/api/ask", params={"q": "Mimikatz", "limit": 500}).status_code, 422)
         self.assertIn("subject_id", self.c.get("/api/ask", params={"q": "Mimikatz"}).json()["facts"][0])
+
+    def test_new_and_platforms_endpoints(self):
+        self.assertIn("platforms", self.c.get("/api/platforms").json())
+        r = self.c.get("/api/new", params={"q": "log4j", "days": 30}).json()
+        self.assertEqual((r["status"], r["items"]), ("ok", []))
+        self.assertEqual(self.c.get("/api/new", params={"days": 0}).status_code, 422)

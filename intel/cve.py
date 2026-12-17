@@ -23,3 +23,21 @@ def lookup(db_path, cve_id):
     finally:
         db.close()
     return dict(zip(FIELDS, row)) if row else None
+
+def recent(db_path, days=30, terms=(), limit=100):
+    """Newly listed exploited CVEs, optionally for products you run (substring match, no wildcards)."""
+    db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        where, args = "dateAdded >= date('now', ?)", [f"-{int(days)} day"]
+        terms = [t.strip().lower()[:40] for t in terms if t.strip()][:10]
+        if terms:
+            where += " AND (" + " OR ".join("instr(lower(vendorProject || ' ' || product), ?) > 0" for _ in terms) + ")"
+            args += terms
+        rows = db.execute(f"SELECT {','.join(FIELDS)} FROM kev WHERE {where} ORDER BY dateAdded DESC, cveID LIMIT ?",
+                          args + [limit]).fetchall()
+        newest = db.execute("SELECT MAX(dateAdded) FROM kev").fetchone()[0]
+    except sqlite3.OperationalError:
+        return {"status": "not_loaded"}
+    finally:
+        db.close()
+    return {"status": "ok", "newest": newest, "items": [dict(zip(FIELDS, r)) for r in rows]}
