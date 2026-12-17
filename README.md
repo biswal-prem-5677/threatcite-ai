@@ -26,7 +26,7 @@ ATT&CK data © The MITRE Corporation, used under its terms of use.
 
     pip install -r requirements.txt
     python -m intel fetch && python -m intel ingest
-    uvicorn intel.api:app --port 8000          # open http://localhost:8000
+    uvicorn intel.api:app --port 8000 --no-access-log          # open http://localhost:8000
     docker build -t threatcite . && docker run -p 8000:8000 threatcite
 
 Settings: `RATE_LIMIT` (requests per minute per client, default 60), `TRUST_PROXY=1` only behind your own proxy, `INTEL_DB` (database path).
