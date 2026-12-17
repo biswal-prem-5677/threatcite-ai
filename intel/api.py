@@ -16,7 +16,7 @@ CSP = (f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsaf
 hits = defaultdict(deque)
 log = logging.getLogger("intel")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
-app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None)
+app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None)
 Q = Query(..., min_length=2, max_length=500)
 
 async def safe(call_next, request, rid):
@@ -31,7 +31,7 @@ async def guard(request: Request, call_next):
     start, rid = time.monotonic(), uuid.uuid4().hex[:12]
     ip = request.client.host if request.client else "unknown"
     if os.environ.get("TRUST_PROXY") and request.headers.get("x-forwarded-for"):  # only behind your own proxy
-        ip = request.headers["x-forwarded-for"].split(",")[0].strip()
+        ip = request.headers["x-forwarded-for"].split(",")[-1].strip()  # last entry = the one your own proxy added
     if request.url.path.startswith("/api/"):
         if len(hits) > 10000:
             hits.clear()
@@ -46,7 +46,7 @@ async def guard(request: Request, call_next):
     else:
         response = await safe(call_next, request, rid)
     response.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
-                             "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "X-Request-ID": rid})
+                             "Referrer-Policy": "no-referrer", "Permissions-Policy": "geolocation=(), camera=(), microphone=()", "Cache-Control": "no-store", "X-Request-ID": rid})
     # Log the path only, never the question text.
     log.info(json.dumps({"id": rid, "method": request.method, "path": request.url.path, "status": response.status_code,
                          "ms": round((time.monotonic() - start) * 1000, 1), "ip": ip}))
@@ -69,11 +69,11 @@ def ready():
     return {"ready": data["entities"] > 0, **data}
 
 @app.get("/api/ask")
-def api_ask(q: str = Q):
+def api_ask(q: str = Q, limit: int = Query(25, ge=1, le=200)):
     ids = cve.PATTERN.findall(q)
     if ids:
         return {"kind": "cve", "items": [{"id": i.upper(), "record": cve.lookup(DB, i)} for i in ids[:5]]}
-    return {"kind": "facts", **ask(DB, q)}
+    return {"kind": "facts", **ask(DB, q, limit)}
 
 @app.get("/api/plan")
 def api_plan(q: str = Q):

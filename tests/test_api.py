@@ -64,3 +64,21 @@ class ApiTests(unittest.TestCase):
         r = self.c.get("/ready").json()
         self.assertTrue(r["ready"] and r["entities"] > 0 and r["loaded_at"])
         self.assertIn("x-request-id", self.c.get("/health").headers)
+
+    def test_forwarded_header_cannot_dodge_the_limit(self):
+        old, api.LIMIT = api.LIMIT, 1
+        ask = lambda ip: self.c.get("/api/ask", params={"q": "Mimikatz"}, headers={"x-forwarded-for": ip}).status_code
+        try:
+            first, spoofed = ask("1.1.1.1"), ask("2.2.2.2")
+            os.environ["TRUST_PROXY"] = "1"
+            api.hits.clear()
+            a, b = ask("evil-a, 9.9.9.9"), ask("evil-b, 9.9.9.9")
+        finally:
+            api.LIMIT = old
+            os.environ.pop("TRUST_PROXY", None)
+        self.assertEqual((first, spoofed, a, b), (200, 429, 200, 429))
+
+    def test_limit_parameter_is_bounded(self):
+        self.assertEqual(self.c.get("/api/ask", params={"q": "Mimikatz", "limit": 0}).status_code, 422)
+        self.assertEqual(self.c.get("/api/ask", params={"q": "Mimikatz", "limit": 500}).status_code, 422)
+        self.assertIn("subject_id", self.c.get("/api/ask", params={"q": "Mimikatz"}).json()["facts"][0])

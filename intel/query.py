@@ -1,5 +1,5 @@
 """Answer a question with facts only. No AI in this stage."""
-import re, sqlite3
+import os, re, sqlite3
 
 # ATT&CK names that are also everyday words
 IGNORE = {"tool", "malware", "software", "server", "domains", "exploits", "vulnerabilities", "net"}
@@ -8,18 +8,40 @@ WANTED = {"group": r"\b(groups?|actors?|who)\b", "software": r"\b(software|tools
           "mitigation": r"\b(mitigat\w*|defen[cs]\w*|prevent\w*|protect\w*|stop\w*)\b"}
 MAX_LENGTH = 500
 
+_CACHE = {}
+
+def _names(db):
+    path = db.execute("PRAGMA database_list").fetchone()[2]
+    key = (path, os.stat(path).st_mtime_ns)
+    if key not in _CACHE:
+        if len(_CACHE) > 4:
+            _CACHE.clear()
+        names = {}
+        for name, eid in db.execute("SELECT name, entity_id FROM alias"):
+            if len(name) >= 3 and name not in IGNORE:
+                names.setdefault(name, set()).add(eid)
+        _CACHE[key] = (names, max((len(n.split()) for n in names), default=1))
+    return _CACHE[key]
+
+def _trim(q, i, j):
+    while i < j and q[i] in "(\"'[":
+        i += 1
+    while j > i and q[j - 1] in ".,;:!?)\"']":
+        j -= 1
+    if q[i:j].endswith(("'s", "\u2019s")):
+        j -= 2
+    return i, j
+
 def find_entities(db, question):
     """Return [(start, end, {ids})], longest names first, without overlaps."""
+    names, longest = _names(db)
     q, hits = question.lower(), {}
-    for name, eid in db.execute("SELECT name, entity_id FROM alias"):
-        if len(name) < 3 or name in IGNORE:
-            continue
-        i = q.find(name)
-        while i >= 0:
-            j = i + len(name)
-            if not (i and q[i - 1].isalnum()) and not (j < len(q) and q[j].isalnum()):
-                hits.setdefault((i, j), set()).add(eid)
-            i = q.find(name, i + 1)
+    words = [m.span() for m in re.finditer(r"\S+", q)]
+    for a in range(len(words)):
+        for b in range(a, min(a + longest, len(words))):
+            for i, j in {(words[a][0], words[b][1]), _trim(q, words[a][0], words[b][1])}:
+                if q[i:j] in names:
+                    hits.setdefault((i, j), set()).update(names[q[i:j]])
     chosen = []
     for (i, j), ids in sorted(hits.items(), key=lambda h: h[0][0] - h[0][1]):
         if all(j <= a or i >= b for a, b, _ in chosen):
@@ -54,9 +76,9 @@ def ask(path, question, limit=25):
             where = side("src", "d") + " OR " + side("dst", "s")
             args = (ids + kinds) * 2
         rows = db.execute(
-            "SELECT f.id, s.name, f.rel, d.name FROM fact f JOIN entity s ON s.id=f.src "
+            "SELECT f.id, s.name, f.rel, d.name, s.attack_id, d.attack_id FROM fact f JOIN entity s ON s.id=f.src "
             f"JOIN entity d ON d.id=f.dst WHERE {where} ORDER BY s.name, d.name", args).fetchall()
     finally:
         db.close()
-    facts = [dict(zip(("id", "subject", "relation", "object"), r)) for r in rows[:limit]]
+    facts = [dict(zip(("id", "subject", "relation", "object", "subject_id", "object_id"), r)) for r in rows[:limit]]
     return {"status": "ok" if rows else "no_facts", "total": len(rows), "facts": facts}

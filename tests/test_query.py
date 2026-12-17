@@ -45,6 +45,9 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(len(self.ids("Tell me about Hidden Cobra")), 2)
         self.assertEqual(len(self.ids("What is Lazarus Group?")), 2)
 
+    def test_possessive_and_punctuation(self):
+        self.assertEqual(len(self.ids("What is (Lazarus Group's) toolkit?")), 2)
+
     def test_two_entities(self):
         self.assertEqual(self.ids("Does Lazarus Group use Mimikatz?"), ["r1"])
 
