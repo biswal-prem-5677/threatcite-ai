@@ -1,5 +1,5 @@
-import json, os, sys
-from . import cve, defend, detect, match
+import datetime, json, os, sys
+from . import cve, defend, detect, info, match
 from .ingest import build_file
 from .query import ask
 
@@ -70,9 +70,12 @@ elif args == ["ingest"]:
     build_file("data/attack.json", DB)
     if os.path.exists("data/kev.json"):
         with open("data/kev.json", encoding="utf-8") as f:
-            cve.load(DB, json.load(f))
+            kev = json.load(f)
+        cve.load(DB, kev)
+        info.put(DB, kev_count=len(kev["vulnerabilities"]), kev_released=kev.get("dateReleased", ""))
     with open("data/attack.json", encoding="utf-8") as f:
         detect.load(DB, json.load(f))
+    info.put(DB, loaded_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
     print("Loaded into", DB)
 elif len(args) == 2 and args[0] == "plan":
     show_plan(args[1])

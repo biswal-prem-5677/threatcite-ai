@@ -1,10 +1,10 @@
 """Web API and page."""
-import base64, hashlib, os, re, time
+import base64, hashlib, json, logging, os, re, time, uuid
 from collections import defaultdict, deque
 from pathlib import Path
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from . import cve, defend, detect, match
+from . import cve, defend, detect, info, match
 from .query import ask
 
 DB = os.environ.get("INTEL_DB", "data/attack.db")
@@ -14,24 +14,42 @@ SCRIPT_HASH = base64.b64encode(hashlib.sha256(re.search(r"<script>(.*?)</script>
 CSP = (f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsafe-inline'; connect-src 'self'; "
        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 hits = defaultdict(deque)
+log = logging.getLogger("intel")
+logging.basicConfig(level=logging.INFO, format="%(message)s")
 app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None)
 Q = Query(..., min_length=2, max_length=500)
 
+async def safe(call_next, request, rid):
+    try:
+        return await call_next(request)
+    except Exception:
+        log.exception("unhandled error %s", rid)
+        return JSONResponse({"error": "Something went wrong. Try again.", "request_id": rid}, status_code=500)
+
 @app.middleware("http")
 async def guard(request: Request, call_next):
+    start, rid = time.monotonic(), uuid.uuid4().hex[:12]
     ip = request.client.host if request.client else "unknown"
     if os.environ.get("TRUST_PROXY") and request.headers.get("x-forwarded-for"):  # only behind your own proxy
         ip = request.headers["x-forwarded-for"].split(",")[0].strip()
     if request.url.path.startswith("/api/"):
+        if len(hits) > 10000:
+            hits.clear()
         now, recent = time.monotonic(), hits[ip]
         while recent and now - recent[0] > WINDOW:
             recent.popleft()
         if len(recent) >= LIMIT:
-            return JSONResponse({"error": "Too many requests. Try again in a minute."}, status_code=429)
-        recent.append(now)
-    response = await call_next(request)
+            response = JSONResponse({"error": "Too many requests. Try again in a minute."}, status_code=429)
+        else:
+            recent.append(now)
+            response = await safe(call_next, request, rid)
+    else:
+        response = await safe(call_next, request, rid)
     response.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
-                             "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+                             "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "X-Request-ID": rid})
+    # Log the path only, never the question text.
+    log.info(json.dumps({"id": rid, "method": request.method, "path": request.url.path, "status": response.status_code,
+                         "ms": round((time.monotonic() - start) * 1000, 1), "ip": ip}))
     return response
 
 @app.get("/", response_class=HTMLResponse)
@@ -41,6 +59,14 @@ def page():
 @app.get("/health")
 def health():
     return {"ok": os.path.exists(DB)}
+
+@app.get("/ready")
+def ready():
+    try:
+        data = info.get(DB)
+    except Exception:
+        return JSONResponse({"ready": False}, status_code=503)
+    return {"ready": data["entities"] > 0, **data}
 
 @app.get("/api/ask")
 def api_ask(q: str = Q):

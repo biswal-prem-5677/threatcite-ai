@@ -1,6 +1,6 @@
 import os, tempfile, unittest
 from fastapi.testclient import TestClient
-from intel import api, cve
+from intel import api, cve, info
 from intel.ingest import build
 from tests.test_defend import DATA
 
@@ -48,3 +48,19 @@ class ApiTests(unittest.TestCase):
         finally:
             api.LIMIT = old
         self.assertEqual(codes, [200, 200, 429])
+
+    def test_errors_are_generic(self):
+        original, api.ask = api.ask, lambda *a, **k: 1 / 0
+        try:
+            r = TestClient(api.app, raise_server_exceptions=False).get("/api/ask", params={"q": "Mimikatz"})
+        finally:
+            api.ask = original
+        self.assertEqual(r.status_code, 500)
+        self.assertNotIn("ZeroDivision", r.text)
+        self.assertIn("request_id", r.json())
+
+    def test_ready_reports_data(self):
+        info.put(api.DB, loaded_at="2026-01-01T00:00:00+00:00")
+        r = self.c.get("/ready").json()
+        self.assertTrue(r["ready"] and r["entities"] > 0 and r["loaded_at"])
+        self.assertIn("x-request-id", self.c.get("/health").headers)
