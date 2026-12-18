@@ -26,7 +26,7 @@ ATT&CK data © The MITRE Corporation, used under its terms of use.
 
     pip install -r requirements.txt
     python -m intel fetch && python -m intel ingest
-    uvicorn intel.api:app --port 8000          # open http://localhost:8000
+    uvicorn intel.api:app --port 8000 --no-access-log          # open http://localhost:8000
     docker build -t threatcite . && docker run -p 8000:8000 threatcite
 
 Settings: `RATE_LIMIT` (requests per minute per client, default 60), `TRUST_PROXY=1` only behind your own proxy, `INTEL_DB` (database path).
@@ -35,3 +35,12 @@ Data is a snapshot from build time. Rebuild the image to refresh it.
 The page also has "My environment" (plans hide techniques that do not apply to the platforms you run, saved in the browser only) and "What's new" (recently listed exploited CVEs, filtered by product).
 
 `KEV_REFRESH_HOURS` (0 = off; the Dockerfile sets 6) refreshes the CISA list in the background. It needs outbound access to raw.githubusercontent.com. ATT&CK itself changes a few times a year, so rebuild the image to update it.
+
+## Deploy (Render)
+
+1. In Render choose New, then Blueprint, and select this repository. It reads `render.yaml`. Any host that runs Docker and sets `PORT` also works.
+2. After the first deploy open `https://YOUR-APP/api/whoami` from your own device. The `ip` shown must be your real public address. If it is not, set `TRUST_PROXY_HOPS=2` (or remove `TRUST_PROXY`), because otherwise the rate limiter would treat everyone as one visitor.
+3. Optional: set `INTEREST_URL` to a link to your own sign-up form (Tally, Google Forms). It adds a "weekly briefs and reports" link to the footer. The app itself collects no emails.
+4. Automatic tests: move `docs/ci.yml` to `.github/workflows/ci.yml` using GitHub's web editor.
+
+Free instances sleep when idle. The CISA list refreshes as soon as the app wakes.

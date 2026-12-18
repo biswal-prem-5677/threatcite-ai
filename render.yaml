@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: threatcite-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # free instances sleep when idle; use a paid plan once people rely on it
+    healthCheckPath: /health
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TRUST_PROXY_HOPS
+        value: "1"        # check with /api/whoami after the first deploy
+      - key: KEV_REFRESH_HOURS
+        value: "6"
+      - key: INTEREST_URL
+        sync: false       # optional: paste the link to your own sign-up form in the dashboard

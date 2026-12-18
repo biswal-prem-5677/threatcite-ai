@@ -9,3 +9,5 @@ Known limits: the rate limiter lives in one process, so run one instance or add 
 ## Access model
 There are no accounts and no write paths: every endpoint is a read-only GET, the database is opened read-only, and the only write is the server's own scheduled refresh of the CISA list, which no request can trigger. `tests/test_abuse.py` checks this with hostile input.
 Behind a proxy set `TRUST_PROXY=1`; the app then uses the last X-Forwarded-For entry, which is the one your proxy added.
+
+The app switches off uvicorn's access log, whose lines include the query string, and writes its own log line with the path only. A test checks this, so it does not depend on a start-up flag.

@@ -1,5 +1,5 @@
 """Web API and page."""
-import base64, hashlib, json, logging, os, re, sqlite3, time, uuid
+import base64, hashlib, html, json, logging, os, re, sqlite3, time, uuid
 from collections import defaultdict, deque
 from pathlib import Path
 from fastapi import FastAPI, Query, Request
@@ -17,6 +17,7 @@ CSP = (f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsaf
 hits = defaultdict(deque)
 log = logging.getLogger("intel")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
+logging.getLogger("uvicorn.access").disabled = True  # its lines include the query string, i.e. the question text
 @asynccontextmanager
 async def lifespan(_app):
     hours = float(os.environ.get("KEV_REFRESH_HOURS", "0"))  # 0 = off
@@ -26,6 +27,17 @@ async def lifespan(_app):
 
 app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 Q = Query(..., min_length=2, max_length=500)
+
+def client_ip(request: Request) -> str:
+    """The connection's address. Forwarded headers count only when TRUST_PROXY is set, and then only the entry
+    added by your own proxies (TRUST_PROXY_HOPS from the right, default 1). Earlier entries are client-controlled."""
+    ip = request.client.host if request.client else "unknown"
+    if os.environ.get("TRUST_PROXY") and request.headers.get("x-forwarded-for"):
+        parts = [p.strip() for p in request.headers["x-forwarded-for"].split(",") if p.strip()]
+        hops = max(1, int(os.environ.get("TRUST_PROXY_HOPS", "1")))
+        if parts:
+            ip = parts[-hops] if len(parts) >= hops else parts[0]
+    return ip
 
 async def safe(call_next, request, rid):
     try:
@@ -37,9 +49,7 @@ async def safe(call_next, request, rid):
 @app.middleware("http")
 async def guard(request: Request, call_next):
     start, rid = time.monotonic(), uuid.uuid4().hex[:12]
-    ip = request.client.host if request.client else "unknown"
-    if os.environ.get("TRUST_PROXY") and request.headers.get("x-forwarded-for"):  # only behind your own proxy
-        ip = request.headers["x-forwarded-for"].split(",")[-1].strip()  # last entry = the one your own proxy added
+    ip = client_ip(request)
     if request.url.path.startswith("/api/"):
         if len(hits) > 10000:
             hits.clear()
@@ -54,15 +64,23 @@ async def guard(request: Request, call_next):
     else:
         response = await safe(call_next, request, rid)
     response.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
-                             "Referrer-Policy": "no-referrer", "Permissions-Policy": "geolocation=(), camera=(), microphone=()", "Cache-Control": "no-store", "X-Request-ID": rid})
+                             "Referrer-Policy": "no-referrer", "Permissions-Policy": "geolocation=(), camera=(), microphone=()", "Cache-Control": "no-store", "X-Request-ID": rid,
+                             **({"Strict-Transport-Security": "max-age=31536000"} if os.environ.get("TRUST_PROXY") else {})})
     # Log the path only, never the question text.
     log.info(json.dumps({"id": rid, "method": request.method, "path": request.url.path, "status": response.status_code,
                          "ms": round((time.monotonic() - start) * 1000, 1), "ip": ip}))
     return response
 
+def interest_html():
+    url = os.environ.get("INTEREST_URL", "")  # link to your own form; the app collects nothing itself
+    if not url.startswith("https://"):
+        return ""
+    return ('<p><a href="' + html.escape(url, quote=True) + '" target="_blank" rel="noopener noreferrer">'
+            "Want weekly briefs for the products you run, or exportable reports? Tell us what you need.</a></p>")
+
 @app.get("/", response_class=HTMLResponse)
 def page():
-    return PAGE
+    return PAGE.replace("<!--interest-->", interest_html())
 
 @app.get("/health")
 def health():
@@ -86,6 +104,12 @@ def api_ask(q: str = Q, limit: int = Query(25, ge=1, le=200)):
 @app.get("/api/plan")
 def api_plan(q: str = Q, p: str = Query("", max_length=200)):
     return defend.plan(DB, q, platforms=[x.strip() for x in p.split(",")])
+
+@app.get("/api/whoami")
+def whoami(request: Request):
+    """How this server sees your connection. Use it after deploying to check the proxy settings."""
+    return {"ip": client_ip(request), "forwarded_for": request.headers.get("x-forwarded-for"),
+            "proxy_hops": int(os.environ.get("TRUST_PROXY_HOPS", "1")) if os.environ.get("TRUST_PROXY") else None}
 
 @app.get("/api/platforms")
 def api_platforms():
