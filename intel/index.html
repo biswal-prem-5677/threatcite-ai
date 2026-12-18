@@ -20,7 +20,7 @@ input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:.7rem .8rem;color
 .chips{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.25rem 0 1.5rem}
 .chip{color:var(--acc);text-decoration:underline;padding:.2rem 0;font-size:.95rem}
 section{border-left:3px solid var(--acc);padding-left:1rem;margin:1.25rem 0}
-section p{margin:.3rem 0}section p.strong{font-weight:600;margin-top:.8rem}
+section input{width:min(28rem,100%);margin:.3rem 0}section p{margin:.3rem 0}section p.strong{font-weight:600;margin-top:.8rem}
 a{color:var(--acc)}footer{margin-top:2.5rem;font-size:.9rem}
 details{margin:.5rem 0}summary{cursor:pointer;color:var(--mut)}.opt{display:inline-block;margin:.2rem 1rem .2rem 0}
 @media print{.tabs,form,.chips,#help,#env,.chip,footer a{display:none}body{background:#fff;color:#000}a{color:#000}a[href^=http]::after{content:" (" attr(href) ")";font-size:.85em}section{break-inside:avoid}}
@@ -90,8 +90,9 @@ try{const r=await fetch("/api/"+mode+"?q="+encodeURIComponent(text)+(limit>25?"&
 $("f").onsubmit=e=>{e.preventDefault();run(q.value)};
 function setMode(m){const prev=mode;mode=m;if(MODES[m][3]||MODES[prev][3])q.value="";const[,ph,ex]=MODES[m];q.placeholder=ph;$("help").textContent=HELP[m];
 $("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
-$("chips").replaceChildren(...ex.map(t=>{const b=el("button",t,"chip");b.type="button";b.onclick=()=>{q.value=t;run(t)};return b}));out.replaceChildren();if(MODES[m][3])run(q.value,false)}
-for(const[m,[label]]of Object.entries(MODES)){const b=el("button",label,"tab");b.type="button";b.dataset.mode=m;b.onclick=()=>setMode(m);$("tabs").append(b)}
+$("chips").replaceChildren(...ex.map(t=>{const b=el("button",t,"chip");b.type="button";b.onclick=()=>{q.value=t;run(t)};return b}));out.replaceChildren();$("f").hidden=m==="alerts";if(m==="alerts"){$("help").textContent="Get an email when CISA lists a newly exploited CVE for the products you run.";panel()}else if(MODES[m][3])run(q.value,false)}
+function addTab(m,label){const b=el("button",label,"tab");b.type="button";b.dataset.mode=m;b.onclick=()=>setMode(m);$("tabs").append(b)}
+for(const[m,[label]]of Object.entries(MODES))addTab(m,label);
 const plats=()=>[...document.querySelectorAll("#plats input:checked")].map(i=>i.value);
 const pq=()=>mode==="plan"&&plats().length?"&p="+encodeURIComponent(plats().join(",")):"";
 function saved(){try{return JSON.parse(localStorage.getItem("plats")||"[]")}catch{return[]}}
@@ -99,6 +100,23 @@ const label=()=>$("envsum").textContent=plats().length?"My environment: "+plats(
 const urlp=new URLSearchParams(location.search).get("p");
 const ready=fetch("/api/platforms").then(r=>r.json()).then(({platforms})=>{const keep=urlp?urlp.split(","):saved();platforms.forEach(p=>{const l=el("label",null,"opt"),i=el("input");i.type="checkbox";i.value=p;i.checked=keep.includes(p);
 i.onchange=()=>{try{localStorage.setItem("plats",JSON.stringify(plats()))}catch{}label();if(mode==="plan"&&q.value)run(q.value,"replace")};l.append(i," "+p);$("plats").append(l)});label()}).catch(()=>{});
-function start(){const p=new URLSearchParams(location.search),m=p.get("m"),t=p.get("q");setMode(MODES[m]?m:"ask");if(t){q.value=t;ready.then(()=>run(t,false))}}
+const cfgReady=fetch("/api/config").then(r=>r.json()).then(c=>{if(c.accounts){MODES.alerts=["My alerts","",[]];addTab("alerts","My alerts")}}).catch(()=>{});
+async function panel(){out.replaceChildren();const r=await fetch("/api/me");
+if(r.status===401){const s=sec("Get alerts by email");line(s,"Enter your email and we send a sign-in link. No password needed.");
+const i=el("input");i.type="email";i.autocomplete="email";i.placeholder="you@company.com";i.setAttribute("aria-label","Your email");
+const b=el("button","Send sign-in link","go");b.type="button";
+b.onclick=async()=>{b.disabled=true;const x=await fetch("/api/auth/request",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:i.value})});
+out.replaceChildren();line(sec("Check your email"),x.status===429?"Too many requests. Try again later.":"If that address is valid, a sign-in link is on its way. It works once and expires in 15 minutes.")};
+s.append(i," ",b);return}
+const u=await r.json(),s=sec("Signed in as "+u.email+" ("+u.plan+" plan)");
+line(s,"Products you run, separated by commas (up to "+u.limit+"). We email you when CISA lists a new exploited CVE for them.");
+const t=el("input");t.value=u.terms.join(", ");t.setAttribute("aria-label","Products you run");
+const msg=line(s,"");const save=el("button","Save","go");save.type="button";
+save.onclick=async()=>{const x=await fetch("/api/me/watch",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({terms:t.value.split(",").map(v=>v.trim()).filter(Boolean)})});const d=await x.json();msg.textContent=x.ok?"Saved: "+d.terms.join(", "):(d.detail||"Could not save.")};
+s.append(t," ",save);
+const o=el("button","Sign out","chip");o.type="button";o.onclick=async()=>{await fetch("/api/auth/logout",{method:"POST"});panel()};
+const d=el("button","Delete my account and data","chip");d.type="button";d.onclick=async()=>{if(confirm("Delete your account and saved products?")){await fetch("/api/me",{method:"DELETE"});panel()}};
+line(s,o," ",d)}
+function start(){cfgReady.then(()=>{const p=new URLSearchParams(location.search),m=p.get("m"),t=p.get("q");setMode(MODES[m]?m:"ask");if(t){q.value=t;ready.then(()=>run(t,false))}})}
 addEventListener("popstate",start);start();
 </script></body></html>

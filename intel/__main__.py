@@ -77,6 +77,20 @@ elif args == ["ingest"]:
         detect.load(DB, json.load(f))
     info.put(DB, loaded_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
     print("Loaded into", DB)
+elif len(args) >= 3 and args[0] == "grant":
+    from contextlib import closing
+    from . import accounts, accounts_api
+    with closing(accounts.connect(accounts_api.users_db_path())) as users:
+        accounts.grant(users, args[1], args[2], int(args[3]) if len(args) > 3 else 30)
+    print("Plan set.")
+elif args == ["brief"]:
+    from contextlib import closing
+    from . import accounts, accounts_api
+    import logging
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    accounts_api.check_config()
+    with closing(accounts.connect(accounts_api.users_db_path())) as users:
+        print("emails sent:", accounts.send_briefs(users, DB, accounts_api.mailer(), os.environ["BASE_URL"], os.environ["SECRET_KEY"]))
 elif len(args) == 2 and args[0] == "plan":
     show_plan(args[1])
 elif len(args) == 2 and args[0] == "match":

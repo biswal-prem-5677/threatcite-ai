@@ -4,7 +4,7 @@
 
 **Jobs:** 1 understand a threat; 2 know what to do first (defence plan); 3 decide if a CVE is urgent; 4 match what I see to known actors; 5 detect it; 6 ask in plain language.
 
-**Status:** jobs 1 to 5 built and tested, with the web app, deployment files and background CISA refresh. Not done: live deployment, real-user validation, AI answers, mobile and ICS data.
+**Status:** jobs 1 to 5 built and tested, with the web app, deployment files and background CISA refresh. Accounts, watchlist and email digest built (opt-in). Not done: payments, report export, live deployment, real-user validation, AI answers, mobile and ICS data.
 
 ## Features, in build order (each stage must pass its check before the next)
 | Stage | Features | Done when |

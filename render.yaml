@@ -12,5 +12,7 @@ services:
         value: "1"        # check with /api/whoami after the first deploy
       - key: KEV_REFRESH_HOURS
         value: "6"
+      # To turn on accounts and email alerts, add USERS_ENABLED=1, SECRET_KEY, BASE_URL, SMTP_HOST, MAIL_FROM
+      # and a persistent disk for INTEL_USERS_DB (see README).
       - key: INTEREST_URL
         sync: false       # optional: paste the link to your own sign-up form in the dashboard

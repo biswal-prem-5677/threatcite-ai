@@ -24,9 +24,15 @@ async def lifespan(_app):
     hours = float(os.environ.get("KEV_REFRESH_HOURS", "0"))  # 0 = off
     if hours > 0:
         refresh.start(DB, hours)
+    if os.environ.get("USERS_ENABLED") == "1":
+        accounts_api.start_briefs(DB)
     yield
 
 app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+if os.environ.get("USERS_ENABLED") == "1":  # accounts add write endpoints and personal data, so they are opt-in
+    from . import accounts_api
+    accounts_api.check_config()
+    app.include_router(accounts_api.router)
 Q = Query(..., min_length=2, max_length=500)
 _memo = {}
 
@@ -65,7 +71,7 @@ async def safe(call_next, request, rid):
 async def guard(request: Request, call_next):
     start, rid = time.monotonic(), uuid.uuid4().hex[:12]
     ip = client_ip(request)
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/auth/")):
         if len(hits) > 10000:
             hits.clear()
         now, recent = time.monotonic(), hits[ip]
@@ -120,6 +126,10 @@ def api_ask(q: str = Q, limit: int = Query(25, ge=1, le=200)):
 def api_plan(q: str = Q, p: str = Query("", max_length=200)):
     plats = [x.strip() for x in p.split(",")]
     return memo("plan", (q, tuple(plats)), lambda: defend.plan(DB, q, platforms=plats))
+
+@app.get("/api/config")
+def config():
+    return {"accounts": os.environ.get("USERS_ENABLED") == "1"}
 
 @app.get("/api/whoami")
 def whoami(request: Request):

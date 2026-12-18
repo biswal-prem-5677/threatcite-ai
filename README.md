@@ -42,7 +42,7 @@ Move `docs/ci.yml` to `.github/workflows/ci.yml` (GitHub's web editor) to run th
 
 ## Access and security
 
-No accounts, no uploads, no write endpoints: every API route is a read-only GET and requests open the database read-only.
+By default there are no accounts, no uploads and no write endpoints: every API route is a read-only GET and requests open the database read-only. Accounts are opt-in (next section).
 The only write is the server's own scheduled refresh of the CISA list, which no request can trigger.
 Inputs are length-limited and parameterised, results are rendered as plain text under a strict Content-Security-Policy, requests are rate limited, questions are never logged, and errors return a generic message with a request ID.
 `tests/test_abuse.py` checks hostile input. See SECURITY.md.
@@ -53,6 +53,28 @@ Code: MIT (LICENSE). Data: MITRE ATT&CK Enterprise (commercial use allowed with 
 
 ## Status and limits
 
-Working and tested (see `tests/` and `scripts/verify_source.py`, which checks answers against the raw ATT&CK file). Not yet done: a live deployment, real-user validation, accounts or billing, mobile and ICS ATT&CK data, AI-written answers.
+Working and tested (see `tests/` and `scripts/verify_source.py`, which checks answers against the raw ATT&CK file). Not yet done: a live deployment, real-user validation, payments (plans are set by hand with `python -m intel grant`), mobile and ICS ATT&CK data, AI-written answers, report export.
 ATT&CK is a build-time snapshot (rebuild the image to update); the CISA list refreshes in the background. Names that are ordinary words (such as "Net") are skipped; use the ATT&CK ID instead.
 Results are leads, not proof: ATT&CK mappings do not guarantee defensive coverage.
+
+## Accounts and email alerts (optional, off by default)
+
+Turn on with `USERS_ENABLED=1`. It adds sign-in by emailed link (no passwords), a saved product watchlist, and a digest email of newly exploited CVEs for those products.
+Free: 3 products, at most one email a week. Pro: 50 products, at most one a day. Only CVEs you have not been sent are emailed, and nothing is sent when nothing is new.
+
+| Setting | Meaning |
+|---|---|
+| `USERS_ENABLED=1` | Switch accounts on. The app refuses to start without the settings below |
+| `SECRET_KEY` | 32+ random characters (signs unsubscribe links) |
+| `BASE_URL` | Your public https address, used in emails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Any SMTP mail service (port 587 STARTTLS or 465 TLS) |
+| `INTEL_USERS_DB` | Accounts database. **Keep it on a persistent disk**, because most hosts wipe a container's files on redeploy |
+| `MAX_EMAILS_PER_DAY`, `MAX_LINKS_PER_DAY` | Spending and abuse caps (defaults 500 and 300) |
+
+Until a payment provider is wired up, set a plan by hand: `python -m intel grant someone@example.com pro 30`. A provider's webhook would call the same function.
+`python -m intel brief` sends due emails once (the running app also does it hourly).
+
+What it stores: email address, product list, plan, and which CVEs were emailed. Sessions and sign-in links are stored only as hashes. Users can sign out, delete their account and data from the page, and unsubscribe from any email.
+Before collecting emails from the public, publish a privacy policy and terms, and check the email and data-protection rules where your users live. This is not legal advice.
+
+Controls: single-use sign-in links that expire in 15 minutes and need a click on a button (mail scanners cannot use them up), identical answers for every address, 3 links per address per hour, HttpOnly SameSite=Lax cookies (Secure on https), cross-site requests blocked, hashed sessions, one-click unsubscribe headers, daily send caps. `tests/test_accounts.py` covers these.
