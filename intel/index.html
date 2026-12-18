@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>threatcite-ai</title>
 <style>
-:root{--bg:#f6f8fa;--ink:#11181f;--mut:#4a5663;--rule:#cdd5dd;--acc:#00695c;--on:#fff;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--ink:#e6ebf0;--mut:#9aa7b4;--rule:#2b343d;--acc:#5fd0bf;--on:#0f1419}}
+:root{--bg:#f6f8fa;--ink:#11181f;--mut:#4a5663;--rule:#cdd5dd;--field:#6b7785;--acc:#00695c;--on:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--ink:#e6ebf0;--mut:#9aa7b4;--rule:#2b343d;--field:#6e7c8a;--acc:#5fd0bf;--on:#0f1419}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
 main{max-width:44rem;margin:0 auto;padding:2rem 1rem 3rem}
@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tab{padding:.5rem 0;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab[aria-pressed=true]{border-color:var(--acc);font-weight:600}
 form{display:flex;gap:.5rem;margin:.75rem 0}
-input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:.7rem .8rem;color:var(--ink);background:var(--bg);border:2px solid var(--rule);border-radius:4px}
+input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:.7rem .8rem;color:var(--ink);background:var(--bg);border:2px solid var(--field);border-radius:4px}
 .go{background:var(--acc);color:var(--on);padding:.7rem 1.2rem;border-radius:4px;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.25rem 0 1.5rem}
 .chip{color:var(--acc);text-decoration:underline;padding:.2rem 0;font-size:.95rem}
@@ -23,6 +23,7 @@ section{border-left:3px solid var(--acc);padding-left:1rem;margin:1.25rem 0}
 section p{margin:.3rem 0}section p.strong{font-weight:600;margin-top:.8rem}
 a{color:var(--acc)}footer{margin-top:2.5rem;font-size:.9rem}
 details{margin:.5rem 0}summary{cursor:pointer;color:var(--mut)}.opt{display:inline-block;margin:.2rem 1rem .2rem 0}
+@media print{.tabs,form,.chips,#help,#env,.chip,footer a{display:none}body{background:#fff;color:#000}a{color:#000}a[href^=http]::after{content:" (" attr(href) ")";font-size:.85em}section{break-inside:avoid}}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style></head><body><main>
 <h1>threatcite-ai</h1>
@@ -62,6 +63,7 @@ const s=sec(id+" is known to be exploited");line(s,c.vendorProject+" "+c.product
 line(s,"CISA says: "+c.requiredAction);line(s,"Used in ransomware campaigns: "+c.knownRansomwareCampaignUse+".");
 line(s,"CISA does not say which group exploits it.").className="note"});
 if(r.items&&r.newest!==undefined){const s=sec(r.items.length+" newly exploited CVEs"+(text?" matching "+text:"")+" (latest listing: "+r.newest+")");
+const a=el("a","Subscribe to this list in a feed reader");a.href="/api/new.atom"+((text||"").trim()?"?q="+encodeURIComponent(text):"");line(s,a);
 if(!r.items.length)line(s,"Nothing matched in this period. Try other product names.");
 r.items.forEach(c=>{line(s,c.cveID+" "+c.vendorProject+" "+c.product+", added "+c.dateAdded+(c.knownRansomwareCampaignUse==="Known"?" (used in ransomware)":"")).className="strong";line(s,c.requiredAction)});return}
 if(r.facts){const s=sec(r.total+" facts found"+(r.total>r.facts.length?", showing "+r.facts.length:""));r.facts.forEach(f=>line(s,...ref(f.subject,f.subject_id)," "+f.relation+" ",...ref(f.object,f.object_id)));

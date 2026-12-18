@@ -2,7 +2,8 @@
 import base64, hashlib, html, json, logging, os, re, sqlite3, time, uuid
 from collections import defaultdict, deque
 from pathlib import Path
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Query, Request, Response
+from xml.sax.saxutils import escape, quoteattr
 from fastapi.responses import HTMLResponse, JSONResponse
 from contextlib import asynccontextmanager
 from . import cve, defend, detect, info, match, refresh
@@ -138,6 +139,32 @@ def api_platforms():
 @app.get("/api/new")
 def api_new(days: int = Query(30, ge=1, le=365), q: str = Query("", max_length=200)):
     return cve.recent(DB, days, q.split(","))
+
+@app.get("/api/new.atom")
+def api_new_atom(days: int = Query(30, ge=1, le=365), q: str = Query("", max_length=200)):
+    """The same list as an Atom feed: alerts in any feed reader, Slack or email-from-RSS tool, with no account."""
+    terms = [t for t in (x.strip() for x in q.split(",")) if t][:10]
+    data = cve.recent(DB, days, terms, limit=100)
+    if data["status"] != "ok":
+        return Response("Data not loaded", status_code=503, media_type="text/plain")
+    clean = lambda s: escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(s)))
+    day = lambda d: (d or "1970-01-01") + "T00:00:00Z"
+    feed_id = uuid.uuid5(uuid.NAMESPACE_URL, "threatcite-ai/new/" + ",".join(sorted(t.lower() for t in terms)))
+    entries = []
+    for c in data["items"]:
+        url = "https://nvd.nist.gov/vuln/detail/" + c["cveID"]
+        note = f"{c['vulnerabilityName']}. CISA says: {c['requiredAction']}"
+        if c["knownRansomwareCampaignUse"] == "Known":
+            note += " Known use in ransomware campaigns."
+        entries.append(f"<entry><id>{clean(url)}</id><title>{clean(c['cveID'] + ' ' + c['vendorProject'] + ' ' + c['product'])}</title>"
+                       f"<updated>{day(c['dateAdded'])}</updated><link rel=\"alternate\" href={quoteattr(url)}/>"
+                       f"<summary>{clean(note)}</summary></entry>")
+    title = "Newly exploited CVEs" + (" for " + ", ".join(terms) if terms else "")
+    newest = data["items"][0]["dateAdded"] if data["items"] else data["newest"]
+    xml = ('<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom">'
+           f"<id>urn:uuid:{feed_id}</id><title>{clean(title)}</title><updated>{day(newest)}</updated>"
+           "<author><name>threatcite-ai</name></author>" + "".join(entries) + "</feed>")
+    return Response(xml, media_type="application/atom+xml; charset=utf-8")
 
 @app.get("/api/match")
 def api_match(q: str = Q):

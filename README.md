@@ -12,9 +12,9 @@ Plain-language answers about attackers, malware, techniques, CVEs and defences, 
 | Defend | a group, tool or technique | The mitigations that cover the most of its techniques, and which techniques need detection instead |
 | Match | techniques you observed | Known groups that use them, rare techniques weighted higher (a lead, not attribution) |
 | Detect | a technique | The logs and events to watch, by platform |
-| What's new | optional product names | CISA's newly listed exploited CVEs from the last 30 days |
+| What's new | optional product names | CISA's newly listed exploited CVEs from the last 30 days, plus an Atom feed (`/api/new.atom?q=microsoft,fortinet`) for alerts in any feed reader, with no account |
 
-Also: "My environment" trims plans to the platforms you run (kept in your browser only), shareable links, copy as text, and "Did you mean" for typos.
+Also: "My environment" trims plans to the platforms you run (kept in your browser only), shareable links, copy as text, "Did you mean" for typos, and print-friendly pages (use your browser's Print or Save as PDF for a report).
 
 ## Run it
 
