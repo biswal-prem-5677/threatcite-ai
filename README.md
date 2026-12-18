@@ -33,3 +33,5 @@ Settings: `RATE_LIMIT` (requests per minute per client, default 60), `TRUST_PROX
 Data is a snapshot from build time. Rebuild the image to refresh it.
 
 The page also has "My environment" (plans hide techniques that do not apply to the platforms you run, saved in the browser only) and "What's new" (recently listed exploited CVEs, filtered by product).
+
+`KEV_REFRESH_HOURS` (0 = off; the Dockerfile sets 6) refreshes the CISA list in the background. It needs outbound access to raw.githubusercontent.com. ATT&CK itself changes a few times a year, so rebuild the image to update it.

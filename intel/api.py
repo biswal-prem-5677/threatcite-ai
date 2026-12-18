@@ -4,7 +4,8 @@ from collections import defaultdict, deque
 from pathlib import Path
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from . import cve, defend, detect, info, match
+from contextlib import asynccontextmanager
+from . import cve, defend, detect, info, match, refresh
 from .query import ask
 
 DB = os.environ.get("INTEL_DB", "data/attack.db")
@@ -16,7 +17,14 @@ CSP = (f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsaf
 hits = defaultdict(deque)
 log = logging.getLogger("intel")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
-app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    hours = float(os.environ.get("KEV_REFRESH_HOURS", "0"))  # 0 = off
+    if hours > 0:
+        refresh.start(DB, hours)
+    yield
+
+app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 Q = Query(..., min_length=2, max_length=500)
 
 async def safe(call_next, request, rid):
@@ -83,7 +91,7 @@ def api_plan(q: str = Q, p: str = Query("", max_length=200)):
 def api_platforms():
     db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     try:
-        rows = db.execute("SELECT platform FROM platform GROUP BY platform ORDER BY COUNT(*) DESC").fetchall()
+        rows = db.execute("SELECT platform FROM platform WHERE platform != 'PRE' GROUP BY platform ORDER BY COUNT(*) DESC").fetchall()
     finally:
         db.close()
     return {"platforms": [r[0] for r in rows]}

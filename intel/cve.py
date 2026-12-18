@@ -6,13 +6,21 @@ FIELDS = ("cveID", "vendorProject", "product", "vulnerabilityName", "dateAdded",
           "requiredAction", "knownRansomwareCampaignUse")
 
 def load(db_path, data):
-    db = sqlite3.connect(db_path)
-    with db:
+    """Replace the list in one transaction, so readers never see a missing or half-filled table."""
+    rows = [tuple(v.get(f, "") for f in FIELDS) for v in data["vulnerabilities"]]
+    db = sqlite3.connect(db_path, isolation_level=None, timeout=30)
+    try:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("DROP TABLE IF EXISTS kev")
         db.execute(f"CREATE TABLE kev({','.join(FIELDS)}, PRIMARY KEY(cveID))")
-        db.executemany(f"INSERT INTO kev VALUES ({','.join('?' * len(FIELDS))})",
-                       [tuple(v.get(f, "") for f in FIELDS) for v in data["vulnerabilities"]])
-    db.close()
+        db.executemany(f"INSERT INTO kev VALUES ({','.join('?' * len(FIELDS))})", rows)
+        db.execute("COMMIT")
+    except Exception:
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        raise
+    finally:
+        db.close()
 
 def lookup(db_path, cve_id):
     db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
