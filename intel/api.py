@@ -27,6 +27,20 @@ async def lifespan(_app):
 
 app = FastAPI(title="threatcite-ai", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 Q = Query(..., min_length=2, max_length=500)
+_memo = {}
+
+def memo(kind, key, compute):
+    """Reuse answers until the database file changes (for example after the CISA refresh)."""
+    try:
+        version = os.stat(DB).st_mtime_ns
+    except OSError:
+        version = 0
+    k = (kind, version, key)
+    if k not in _memo:
+        if len(_memo) >= 2048:
+            _memo.clear()
+        _memo[k] = compute()
+    return _memo[k]
 
 def client_ip(request: Request) -> str:
     """The connection's address. Forwarded headers count only when TRUST_PROXY is set, and then only the entry
@@ -99,11 +113,12 @@ def api_ask(q: str = Q, limit: int = Query(25, ge=1, le=200)):
     ids = cve.PATTERN.findall(q)
     if ids:
         return {"kind": "cve", "items": [{"id": i.upper(), "record": cve.lookup(DB, i)} for i in ids[:5]]}
-    return {"kind": "facts", **ask(DB, q, limit)}
+    return {"kind": "facts", **memo("ask", (q, limit), lambda: ask(DB, q, limit))}
 
 @app.get("/api/plan")
 def api_plan(q: str = Q, p: str = Query("", max_length=200)):
-    return defend.plan(DB, q, platforms=[x.strip() for x in p.split(",")])
+    plats = [x.strip() for x in p.split(",")]
+    return memo("plan", (q, tuple(plats)), lambda: defend.plan(DB, q, platforms=plats))
 
 @app.get("/api/whoami")
 def whoami(request: Request):
@@ -126,8 +141,8 @@ def api_new(days: int = Query(30, ge=1, le=365), q: str = Query("", max_length=2
 
 @app.get("/api/match")
 def api_match(q: str = Q):
-    return match.match(DB, q)
+    return memo("match", q, lambda: match.match(DB, q))
 
 @app.get("/api/detect")
 def api_detect(q: str = Q):
-    return detect.guide(DB, q)
+    return memo("detect", q, lambda: detect.guide(DB, q))

@@ -1,46 +1,58 @@
-# Threat intelligence questions, answered from MITRE ATT&CK
+# threatcite-ai
 
-Needs Python 3.10+. No packages to install. See docs/PLAN.md.
+Plain-language answers about attackers, malware, techniques, CVEs and defences, built on MITRE ATT&CK(R) and CISA data. Every result links to its source.
 
-    mkdir -p data
-    curl -L -o data/attack.json https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json
-    python -m intel ingest
-    python -m intel ask "Which groups use Mimikatz?"
-    python -m unittest discover -s tests -t .
+**For:** the person who is the whole security team: IT generalists, sysadmins, small-team engineers, and technicians at managed IT providers.
 
-Good questions: "What techniques does APT29 use?", "How do I mitigate phishing?"
-Not yet: AI-written answers, CVEs, multi-step questions, web page.
+## What it does
 
-ATT&CK data © The MITRE Corporation, used under its terms of use.
+| Tab | You give | You get |
+|---|---|---|
+| Ask | "Which groups use Mimikatz?", "Is CVE-2021-44228 exploited?" | Cited facts in either direction, or CISA's exploited-CVE record |
+| Defend | a group, tool or technique | The mitigations that cover the most of its techniques, and which techniques need detection instead |
+| Match | techniques you observed | Known groups that use them, rare techniques weighted higher (a lead, not attribution) |
+| Detect | a technique | The logs and events to watch, by platform |
+| What's new | optional product names | CISA's newly listed exploited CVEs from the last 30 days |
 
-## More commands
+Also: "My environment" trims plans to the platforms you run (kept in your browser only), shareable links, copy as text, and "Did you mean" for typos.
 
-    curl -L -o data/kev.json https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json
-    python -m intel ingest
-    python -m intel plan "APT29"                 # ranked mitigations for a threat
-    python -m intel ask "Is CVE-2021-44228 exploited?"
-    python -m intel match "T1566.001 T1059.001 T1003.001"   # which groups use these?
-    python -m intel detect "T1059.001"                      # logs and events to watch
-
-## Web app
+## Run it
 
     pip install -r requirements.txt
     python -m intel fetch && python -m intel ingest
-    uvicorn intel.api:app --port 8000 --no-access-log          # open http://localhost:8000
-    docker build -t threatcite . && docker run -p 8000:8000 threatcite
+    uvicorn intel.api:app --port 8000 --no-access-log     # open http://localhost:8000
+    python -m unittest discover -s tests -t .              # needs requirements-dev.txt
 
-Settings: `RATE_LIMIT` (requests per minute per client, default 60), `TRUST_PROXY=1` only behind your own proxy, `INTEL_DB` (database path).
-Data is a snapshot from build time. Rebuild the image to refresh it.
+Command line: `python -m intel ask "..."`, `plan`, `match`, `detect`.
 
-The page also has "My environment" (plans hide techniques that do not apply to the platforms you run, saved in the browser only) and "What's new" (recently listed exploited CVEs, filtered by product).
+## Deploy
 
-`KEV_REFRESH_HOURS` (0 = off; the Dockerfile sets 6) refreshes the CISA list in the background. It needs outbound access to raw.githubusercontent.com. ATT&CK itself changes a few times a year, so rebuild the image to update it.
+See `render.yaml`. Any host that runs Docker and sets `PORT` works.
+After the first deploy open `/api/whoami` from your own device; the `ip` must be your real address, otherwise set `TRUST_PROXY_HOPS` (see docs below).
+Move `docs/ci.yml` to `.github/workflows/ci.yml` (GitHub's web editor) to run the tests on every push.
 
-## Deploy (Render)
+| Setting | Meaning |
+|---|---|
+| `PORT` | Port to listen on (default 8000) |
+| `RATE_LIMIT` | Requests per minute per client (default 60) |
+| `TRUST_PROXY`, `TRUST_PROXY_HOPS` | Use forwarded addresses added by your own proxies (hops counted from the right, default 1) |
+| `KEV_REFRESH_HOURS` | Refresh the CISA list in the background (0 = off; Docker image sets 6) |
+| `INTEL_DB` | Database path |
+| `INTEREST_URL` | Optional https link to your own sign-up form, shown in the footer. The app collects no emails |
 
-1. In Render choose New, then Blueprint, and select this repository. It reads `render.yaml`. Any host that runs Docker and sets `PORT` also works.
-2. After the first deploy open `https://YOUR-APP/api/whoami` from your own device. The `ip` shown must be your real public address. If it is not, set `TRUST_PROXY_HOPS=2` (or remove `TRUST_PROXY`), because otherwise the rate limiter would treat everyone as one visitor.
-3. Optional: set `INTEREST_URL` to a link to your own sign-up form (Tally, Google Forms). It adds a "weekly briefs and reports" link to the footer. The app itself collects no emails.
-4. Automatic tests: move `docs/ci.yml` to `.github/workflows/ci.yml` using GitHub's web editor.
+## Access and security
 
-Free instances sleep when idle. The CISA list refreshes as soon as the app wakes.
+No accounts, no uploads, no write endpoints: every API route is a read-only GET and requests open the database read-only.
+The only write is the server's own scheduled refresh of the CISA list, which no request can trigger.
+Inputs are length-limited and parameterised, results are rendered as plain text under a strict Content-Security-Policy, requests are rate limited, questions are never logged, and errors return a generic message with a request ID.
+`tests/test_abuse.py` checks hostile input. See SECURITY.md.
+
+## Data and licences
+
+Code: MIT (LICENSE). Data: MITRE ATT&CK Enterprise (commercial use allowed with MITRE's copyright notice) and CISA's Known Exploited Vulnerabilities list. See NOTICE.md. Not affiliated with or endorsed by MITRE or CISA.
+
+## Status and limits
+
+Working and tested (see `tests/` and `scripts/verify_source.py`, which checks answers against the raw ATT&CK file). Not yet done: a live deployment, real-user validation, accounts or billing, mobile and ICS ATT&CK data, AI-written answers.
+ATT&CK is a build-time snapshot (rebuild the image to update); the CISA list refreshes in the background. Names that are ordinary words (such as "Net") are skipped; use the ATT&CK ID instead.
+Results are leads, not proof: ATT&CK mappings do not guarantee defensive coverage.

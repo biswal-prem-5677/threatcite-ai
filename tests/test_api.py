@@ -88,3 +88,18 @@ class ApiTests(unittest.TestCase):
         r = self.c.get("/api/new", params={"q": "log4j", "days": 30}).json()
         self.assertEqual((r["status"], r["items"]), ("ok", []))
         self.assertEqual(self.c.get("/api/new", params={"days": 0}).status_code, 422)
+
+    def test_repeat_questions_are_cached_until_the_data_changes(self):
+        calls, original = [], api.ask
+        api.ask = lambda *a, **k: calls.append(1) or original(*a, **k)
+        try:
+            api._memo.clear()
+            for _ in range(3):
+                self.c.get("/api/ask", params={"q": "Which groups use Mimikatz?"})
+            first = len(calls)
+            later = os.stat(api.DB).st_mtime_ns + 10 ** 9
+            os.utime(api.DB, ns=(later, later))
+            self.c.get("/api/ask", params={"q": "Which groups use Mimikatz?"})
+        finally:
+            api.ask = original
+        self.assertEqual((first, len(calls)), (1, 2))

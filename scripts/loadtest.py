@@ -2,6 +2,8 @@
 python scripts/loadtest.py http://localhost:8000 [clients] [requests per client]"""
 import sys, threading, time, urllib.parse, urllib.request
 
+COLD = "--cold" in sys.argv  # add a unique word to every question so the answer cache cannot help
+sys.argv = [a for a in sys.argv if a != "--cold"]
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 CLIENTS = int(sys.argv[2]) if len(sys.argv) > 2 else 8
 EACH = int(sys.argv[3]) if len(sys.argv) > 3 else 50
@@ -12,6 +14,7 @@ results, lock = [], threading.Lock()
 def worker():
     for i in range(EACH):
         mode, q = CASES[i % len(CASES)]
+        q = q + (f" zz{threading.get_ident()}x{i}" if COLD else "")
         start = time.perf_counter()
         try:
             with urllib.request.urlopen(f"{BASE}/api/{mode}?q={urllib.parse.quote(q)}", timeout=10) as r:

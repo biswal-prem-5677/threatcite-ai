@@ -26,14 +26,14 @@ details{margin:.5rem 0}summary{cursor:pointer;color:var(--mut)}.opt{display:inli
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style></head><body><main>
 <h1>threatcite-ai</h1>
-<p class="lead">Ask about attackers, malware, CVEs and defences. Answers come straight from MITRE ATT&amp;CK and CISA data.</p>
+<p class="lead">Ask about attackers, malware, CVEs and defences. Answers come straight from MITRE ATT&amp;CK&reg; and CISA data.</p>
 <div class="tabs" id="tabs" role="group" aria-label="What do you want to do?"></div>
 <p id="help"></p>
 <details id="env"><summary id="envsum">My environment (optional)</summary><p class="note">Plans hide techniques that do not apply to what you run. Saved in this browser only.</p><div id="plats"></div></details>
 <form id="f"><input id="q" aria-label="Your question" maxlength="500" autocomplete="off"><button class="go">Search</button></form>
 <div class="chips" id="chips"></div>
 <div id="out" aria-live="polite"></div>
-<footer>Data: MITRE ATT&amp;CK Enterprise and the CISA Known Exploited Vulnerabilities list. Results are leads, not proof. Check the source before you act.<!--interest--></footer>
+<footer>Data: MITRE ATT&amp;CK Enterprise and the CISA Known Exploited Vulnerabilities list. Results are leads, not proof. Check the source before you act. ATT&amp;CK&reg; data &copy; The MITRE Corporation, used under its terms of use. Not affiliated with or endorsed by MITRE or CISA.<!--interest--></footer>
 </main><script>
 const $=id=>document.getElementById(id),out=$("out"),q=$("q");
 const MODES={ask:["Ask","Which groups use Mimikatz?",["Which groups use Mimikatz?","How do I mitigate phishing?","Is CVE-2021-44228 exploited?"]],
@@ -53,7 +53,8 @@ function line(s,...parts){const p=el("p");p.append(...parts);s.append(p);return 
 const ref=(n,id)=>id?[n+" (",link(id),")"]:[n];
 function show(r,text){out.replaceChildren();
 if(r.detail||r.error)return line(sec("Check your input"),r.error||"Enter 2 to 500 characters.");
-if(r.status&&r.status!=="ok"&&SAY[r.status])return line(sec("No answer"),SAY[r.status]);
+if(r.status&&r.status!=="ok"&&SAY[r.status]){const s=sec("No answer");line(s,SAY[r.status]);
+if(r.suggestions&&r.suggestions.length){const p=line(s,"Did you mean ");r.suggestions.forEach(x=>{const b=el("button",x.name,"chip");b.type="button";b.onclick=()=>{q.value=x.question;run(x.question)};p.append(b," ")})}return}
 if(r.kind==="cve")return r.items.forEach(({id,record:c})=>{
 if(c==="not_loaded")return line(sec(id),SAY.not_loaded);
 if(!c)return line(sec(id),"Not in CISA's known-exploited list. That does not mean it is safe.");

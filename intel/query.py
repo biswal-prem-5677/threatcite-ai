@@ -58,7 +58,7 @@ def ask(path, question, limit=25):
     try:
         found = find_entities(db, question)
         if not found:
-            return {"status": "unknown_entity", "total": 0, "facts": []}
+            return {"status": "unknown_entity", "total": 0, "facts": [], "suggestions": suggest(db, question)}
         rest = question.lower()
         for i, j, _ in reversed(found):  # "Lazarus Group" must not mean "list groups"
             rest = rest[:i] + " " + rest[j:]
@@ -82,3 +82,46 @@ def ask(path, question, limit=25):
         db.close()
     facts = [dict(zip(("id", "subject", "relation", "object", "subject_id", "object_id"), r)) for r in rows[:limit]]
     return {"status": "ok" if rows else "no_facts", "total": len(rows), "facts": facts}
+
+_TRI = {}
+STOP = {"what", "does", "which", "groups", "group", "tell", "about", "techniques", "technique", "tools", "software",
+        "malware", "mitigate", "mitigation", "mitigations", "defend", "detect", "detection", "exploited", "using",
+        "used", "uses", "that", "this", "with", "from", "have", "been", "into", "show", "list", "give", "them", "campaigns"}
+
+def _trigrams(s):
+    s = f"  {s} "
+    return {s[i:i + 3] for i in range(len(s) - 2)}
+
+def suggest(db, question, limit=3):
+    """Close names for a question that matched nothing, so a typo still gets help."""
+    names, _ = _names(db)
+    path = db.execute("PRAGMA database_list").fetchone()[2]
+    key = (path, os.stat(path).st_mtime_ns)
+    if key not in _TRI:
+        index = {}
+        for n in names:
+            for t in _trigrams(n):
+                index.setdefault(t, set()).add(n)
+        _TRI.clear()
+        _TRI[key] = index
+    index, best = _TRI[key], {}
+    words = re.findall(r"[a-z0-9][a-z0-9.\-+']*", question.lower())
+    for size in (1, 2, 3):
+        for i in range(len(words) - size + 1):
+            gram = " ".join(words[i:i + size])
+            if len(gram) < 4 or gram in STOP:
+                continue
+            grams, counts = _trigrams(gram), {}
+            for t in grams:
+                for n in index.get(t, ()):
+                    counts[n] = counts.get(n, 0) + 1
+            for n, c in counts.items():
+                score = c / (len(grams) + len(_trigrams(n)) - c)
+                if score >= 0.5 and abs(len(n) - len(gram)) <= 3 and score > best.get(n, (0,))[0]:
+                    best[n] = (score, gram)
+    out = []
+    for n in sorted(best, key=lambda n: (-best[n][0], n)):
+        display = db.execute("SELECT name FROM entity WHERE id=?", (next(iter(names[n])),)).fetchone()[0]
+        fixed = re.sub(re.escape(best[n][1]), display, question, count=1, flags=re.I)
+        out.append({"name": display, "question": fixed if fixed != question else display})
+    return list({o["name"]: o for o in out}.values())[:limit]

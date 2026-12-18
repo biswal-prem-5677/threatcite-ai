@@ -1,13 +1,13 @@
 """Turn a threat (group, software, campaign or technique) into a ranked defence plan."""
 import sqlite3
-from .query import find_entities, marks
+from .query import find_entities, marks, suggest
 
 def plan(path, text, top=5, platforms=None):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
         ids = [i for _, _, found in find_entities(db, text[:500]) for i in found]
         if not ids:
-            return {"status": "unknown_entity"}
+            return {"status": "unknown_entity", "suggestions": suggest(db, text[:500])}
         m = marks(ids)
         direct = {r[0] for r in db.execute(
             f"SELECT id FROM entity WHERE kind='technique' AND (id IN ({m}) OR id IN "
