@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). There are no tag
 ## Unreleased
 
 ### 2026-12-18
+- Refreshed the README to match the owner's other projects: banner, badge row, key features, architecture overview, verification section and docs table. Added `assets/banner.svg` and `assets/social-preview.png`.
 - Added documentation: API reference with real example responses, configuration guide, deployment and operations guide, architecture notes, roadmap, contributing guide, issue and pull request templates, and a test that fails when the docs drift from the code.
 - Fixed the digest email cap to cover the last 24 hours instead of each hourly run.
 - Added opt-in accounts: emailed sign-in links, a saved product watchlist, Free and Pro limits, digest emails, one-click unsubscribe and account deletion.
