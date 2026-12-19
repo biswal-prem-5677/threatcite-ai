@@ -6,7 +6,7 @@ How the project is tested, what each test file covers, what is checked by hand, 
 
 ```
 pip install -r requirements.txt -r requirements-dev.txt
-python -m unittest discover -s tests -t .      # 89 tests, about a second, no network needed
+python -m unittest discover -s tests -t .      # 91 tests, about a second, no network needed
 ```
 
 Measure coverage: `pip install coverage`, then `coverage run --source=intel -m unittest discover -s tests -t .` and `coverage report -m`.
@@ -28,6 +28,7 @@ When last measured, 94% of the lines in `intel/` were run by the tests. The unco
 | `test_refresh.py` | CISA refresh safety: bad or shrunken data is rejected, failed loads roll back, readers never see a missing table |
 | `test_accounts.py` | Sign-in links, sessions, plan limits, cross-site blocking, delete, unsubscribe, digest emails and caps, accounts off by default |
 | `test_report.py` | The Markdown report: contents, platform filter, nothing faked, safe filename, user text kept out |
+| `test_ui_accounts.py` | The signed-in screens in a simulated browser against a real server: plan-limit message, save, reload, sign out, sign-in form, delete account. Skipped unless Node and `npm ci` in `tests/ui` are available |
 | `test_cli.py` | The command line: ingest, ask, plan, match, detect, grant, brief |
 | `test_ops.py` | The SMTP sender (using a fake server), background loops, startup, account settings check |
 | `test_docs.py` | Every route and setting is documented, every doc link resolves, every test file is listed here |
@@ -39,6 +40,7 @@ The tests use small fixtures, never the real data.
 | What | Checks | Run |
 |---|---|---|
 | `scripts/verify_source.py` | Answers against the raw ATT&CK file for every entity with an unambiguous name (2,575 of 2,580 match; the rest are names that are ordinary words) | `python scripts/verify_source.py` after `fetch` and `ingest` |
+| `tests/ui/accounts.js` | The signed-in screens (run by `test_ui_accounts.py`, which starts a server and signs two people in) | `cd tests/ui && npm ci`, then the unit tests run it |
 | `tests/ui/flows.js` | 13 browser flows in a simulated browser against a running server with the real data: tabs, cited facts, show all, typo suggestion, shared link, platform filter, What's new, stale-response protection | `cd tests/ui && npm ci && node flows.js http://localhost:8000` (also works against a deployed address) |
 | `scripts/loadtest.py` | Latency under load | Start the server with a high `RATE_LIMIT`, then `python scripts/loadtest.py http://localhost:8000 8 100 --cold` |
 
@@ -48,7 +50,7 @@ Automation cannot see these. "Done" means checked in a simulated browser or on a
 
 | Check | Steps and what you should see | Status |
 |---|---|---|
-| Signed-in screens | Sign in, save more products than the plan allows (message appears), save within the limit, reload (list is kept), sign out, delete the account | Done (simulated browser, 2026-12-18) |
+| Signed-in screens | Sign in, save more products than the plan allows (message appears), save within the limit, reload (list is kept), sign out, delete the account | Automated in a simulated browser (`test_ui_accounts.py`); not yet done in a real browser |
 | Real-browser look and feel | Open on desktop and at phone width; nothing overlaps or clips | Not yet done |
 | Dark mode | Switch the system to dark; text stays readable (contrast was computed, not viewed) | Not yet done |
 | Print layout | Print or save as PDF from the Defend tab: tabs and form are hidden, links show their addresses | Not yet done |

@@ -47,3 +47,12 @@ class TieTests(unittest.TestCase):
             db = os.path.join(d, "t.db")
             build(DATA, db)
             self.assertEqual(match.match(db, "T9001 T9003")["tied"], 2)
+
+class MatchTypoTests(unittest.TestCase):
+    def test_a_typo_gets_a_suggestion_that_keeps_the_rest_of_the_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = os.path.join(d, "t.db")
+            build(DATA, db)
+            r = match.match(db, "T9002 Gamma Techniqe")
+            self.assertEqual(r["status"], "need_more")
+            self.assertEqual(r["suggestions"][0], {"name": "Gamma Technique", "question": "T9002 Gamma Technique"})

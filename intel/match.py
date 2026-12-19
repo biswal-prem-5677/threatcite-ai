@@ -1,6 +1,6 @@
 """Match observed techniques to known groups. A lead, not attribution."""
 import sqlite3
-from .query import find_entities, marks
+from .query import find_entities, marks, suggest
 
 def match(path, text, top=5):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -9,7 +9,7 @@ def match(path, text, top=5):
         seen = [r[0] for r in db.execute(
             f"SELECT id FROM entity WHERE kind='technique' AND id IN ({marks(ids)})", ids)] if ids else []
         if len(seen) < 2:  # one technique cannot separate groups
-            return {"status": "need_more", "found": len(seen)}
+            return {"status": "need_more", "found": len(seen), "suggestions": suggest(db, text[:1000], kind="technique")}
         rows = db.execute(
             "SELECT g.id, g.name, g.attack_id, f.dst FROM fact f JOIN entity g ON g.id=f.src AND g.kind='group' "
             f"WHERE f.rel='uses' AND f.dst IN ({marks(seen)})", seen).fetchall()

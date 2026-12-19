@@ -109,7 +109,7 @@ def suggest(db, question, limit=3, kind=None):
     for size in (1, 2, 3):
         for i in range(len(words) - size + 1):
             gram = " ".join(words[i:i + size])
-            if len(gram) < 4 or gram in STOP:
+            if len(gram) < 4 or gram in STOP or gram in names:  # a name that already matches is not a typo
                 continue
             grams, counts = _trigrams(gram), {}
             for t in grams:

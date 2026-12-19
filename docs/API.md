@@ -133,7 +133,7 @@ Parameter: `q` (technique IDs or names; at least two are needed).
 
 Ranks known groups by how many of those techniques they use, weighting techniques few groups use more heavily. This is a lead, not attribution. `tied` is how many groups share the top score; when it is more than 1, the order among them is arbitrary. `groups` rows are `[name, ID, techniques matched, score]`.
 
-`status`: `ok`, `need_more` (with `found`), `no_groups`.
+`status`: `ok`, `need_more` (with `found`, and `suggestions` of technique names for likely typos), `no_groups`.
 
 ```json
 {
