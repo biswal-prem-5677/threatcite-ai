@@ -39,8 +39,8 @@ def brief(path, text, platforms=None):
         out.append(f"Limited to platforms: {', '.join(platforms)}.")
     hidden = f" ({plan['filtered_out']} hidden because they do not apply to your platforms)" if plan["filtered_out"] else ""
     out += ["", "## Summary", "",
-            f"- Directly reported techniques: {plan['techniques']}{hidden}",
-            f"- Possible through its software, not counted: {plan['through_software']}",
+            *([f"- Directly reported techniques: none. This brief uses its software's techniques: {plan['techniques']}{hidden}"] if plan["basis"] == "software" else
+              [f"- Directly reported techniques: {plan['techniques']}{hidden}", f"- Possible through its software, not counted: {plan['through_software']}"]),
             f"- With no mapped mitigation (plan detection): {plan['unmitigated']}", "",
             "## Do these first", "", "Mitigations that cover the most of its techniques:", ""]
     out += [f"{i}. {link(a, n if a == n else f'{a} {n}')}: covers {c} of {plan['techniques']}" for i, (a, n, c) in enumerate(plan["actions"], 1)]

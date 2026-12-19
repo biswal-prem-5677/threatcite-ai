@@ -23,8 +23,11 @@ def show_plan(text):
     p = defend.plan(DB, text)
     if p["status"] != "ok":
         return print(p["status"])
-    print(f"{', '.join(p['matched'])}: {p['techniques']} directly reported techniques "
-          f"(+{p['through_software']} possible through software, not counted)")
+    if p["basis"] == "software":
+        print(f"{', '.join(p['matched'])}: no directly reported techniques; using the {p['techniques']} techniques of its software")
+    else:
+        print(f"{', '.join(p['matched'])}: {p['techniques']} directly reported techniques "
+              f"(+{p['through_software']} possible through software, not counted)")
     for attack_id, name, n in p["actions"]:
         print(f"  {attack_id} {name}: mapped to {n} of them")
     print(f"  {p['unmitigated']} have no mapped mitigation: plan detection for them.")

@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). There are no tag
 ## Unreleased
 
 ### 2026-12-18
+- Changed `plan`, the report and the page: a threat with no directly reported techniques now gets a plan from its software's techniques, clearly labelled, instead of "nothing recorded".
 - Added typo suggestions to the Match tab, and a repeatable test of the signed-in screens (`tests/test_ui_accounts.py` with `tests/ui/accounts.js`). `docs/ci.yml` now installs Node so CI runs it.
 - Added a downloadable Markdown threat report (`/api/report`, linked from Defend results) and typo suggestions for the Detect tab.
 - Added tests for the command line, the SMTP sender, the background loops and startup (line coverage 78% to 94%), a repeatable 12-step browser-flow script (`tests/ui/flows.js`), and `docs/TESTING.md` with a per-file test guide and a manual checklist.

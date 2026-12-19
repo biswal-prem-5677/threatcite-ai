@@ -68,14 +68,14 @@ if(!r.items.length)line(s,"Nothing matched in this period. Try other product nam
 r.items.forEach(c=>{line(s,c.cveID+" "+c.vendorProject+" "+c.product+", added "+c.dateAdded+(c.knownRansomwareCampaignUse==="Known"?" (used in ransomware)":"")).className="strong";line(s,c.requiredAction)});return}
 if(r.facts){const s=sec(r.total+" facts found"+(r.total>r.facts.length?", showing "+r.facts.length:""));r.facts.forEach(f=>line(s,...ref(f.subject,f.subject_id)," "+f.relation+" ",...ref(f.object,f.object_id)));
 if(r.total>r.facts.length&&r.facts.length<200){const b=el("button","Show up to 200","chip");b.onclick=()=>run(text,false,200);s.append(b)}return}
-if(r.actions){const s=sec(r.matched.join(", ")+": "+r.techniques+" reported techniques");
+if(r.actions){const s=sec(r.matched.join(", ")+": "+(r.basis==="software"?r.techniques+" techniques through its software (none reported directly)":r.techniques+" reported techniques"));
 line(s,"Do these first. Each covers the most of those techniques.").className="note";
 r.actions.forEach(([id,n,c])=>line(s,link(id)," "+n+" covers "+c));
 {const a=el("a","Download this as a report (Markdown)");a.href="/api/report?q="+encodeURIComponent(text)+pq();a.setAttribute("download","");line(s,a)}
 if(r.unmitigated_ids.length){const d=sec(r.unmitigated+" techniques have no mapped mitigation. Detect them instead.");
 line(d,...r.unmitigated_ids.slice(0,12).flatMap(i=>[link(i)," "]))}
 if(r.filtered_out>0)line(sec("Hidden by My environment"),r.filtered_out+" techniques do not apply to the platforms you selected.").className="note";
-line(sec("Limits"),"Based on MITRE's mappings for directly reported techniques (+"+r.through_software+" more possible through its software). It does not prove the risk is removed.").className="note";return}
+line(sec("Limits"),(r.basis==="software"?"Based on the techniques of its software, because none are reported for it directly. ":"Based on MITRE's mappings for directly reported techniques (+"+r.through_software+" more possible through its software). ")+"It does not prove the risk is removed.").className="note";return}
 if(r.groups){const s=sec(r.observed+" techniques compared");r.groups.forEach(([n,id,m])=>line(s,link(id)," "+n+": matches "+m+" of "+r.observed));
 if(r.tied>1)line(s,r.tied+" groups tie for the top score, so this order is arbitrary. Add more techniques.").className="note";
 line(s,"A lead, not attribution. Many groups share techniques.").className="note";return}

@@ -90,7 +90,7 @@ A typo gets a suggestion that keeps the rest of the question:
 
 Parameters: `q` (a group, software, campaign or technique), `p` (optional, comma-separated platforms from `/api/platforms`).
 
-Ranks mitigations by how many of the threat's directly reported techniques they cover, and lists the techniques with no mapped mitigation (`unmitigated_ids`) so you can plan detection for them. `through_software` counts extra techniques its tools could use; they are not counted in the ranking. `filtered_out` counts techniques hidden by `p`. `actions` rows are `[mitigation ID, name, techniques covered]`.
+Ranks mitigations by how many of the threat's directly reported techniques they cover, and lists the techniques with no mapped mitigation (`unmitigated_ids`) so you can plan detection for them. `through_software` counts extra techniques its tools could use; they are not counted in the ranking. If nothing is reported for the threat directly, the plan uses the techniques of its software instead and says so: `basis` is `software` (and `through_software` is 0); otherwise it is `direct`. `filtered_out` counts techniques hidden by `p`. `actions` rows are `[mitigation ID, name, techniques covered]`.
 
 `status`: `ok`, `unknown_entity` (with `suggestions`), `no_techniques`, `none_for_platforms`. The page offers the same result as a downloadable report (`/api/report`).
 

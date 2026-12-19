@@ -15,6 +15,9 @@ def plan(path, text, top=5, platforms=None):
         via = {r[0] for r in db.execute(
             "SELECT t.dst FROM fact s JOIN entity e ON e.id=s.dst AND e.kind='software' "
             f"JOIN fact t ON t.src=s.dst AND t.rel='uses' WHERE s.rel='uses' AND s.src IN ({m})", ids)} - direct
+        basis = "direct"
+        if not direct and via:  # nothing is reported directly: use the techniques of its software, and say so
+            direct, via, basis = via, set(), "software"
         had = len(direct)
         platforms = [p for p in (platforms or []) if p][:12]
         if platforms:
@@ -39,4 +42,4 @@ def plan(path, text, top=5, platforms=None):
     finally:
         db.close()
     return {"status": "ok", "matched": names, "techniques": len(direct), "through_software": len(via),
-            "unmitigated": len(direct) - covered, "unmitigated_ids": gone, "filtered_out": had - len(direct), "actions": actions}
+            "unmitigated": len(direct) - covered, "unmitigated_ids": gone, "filtered_out": had - len(direct), "basis": basis, "actions": actions}

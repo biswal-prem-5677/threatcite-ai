@@ -6,7 +6,7 @@ How the project is tested, what each test file covers, what is checked by hand, 
 
 ```
 pip install -r requirements.txt -r requirements-dev.txt
-python -m unittest discover -s tests -t .      # 91 tests, about a second, no network needed
+python -m unittest discover -s tests -t .      # 92 tests, about a second, no network needed
 ```
 
 Measure coverage: `pip install coverage`, then `coverage run --source=intel -m unittest discover -s tests -t .` and `coverage report -m`.
