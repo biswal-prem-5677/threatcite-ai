@@ -130,6 +130,7 @@ class AccountTests(unittest.TestCase):
             self.brief_user(e)
         with patch.dict(os.environ, {"MAX_EMAILS_PER_DAY": "1"}):
             self.assertEqual(acc.send_briefs(self.db, self.kev, self.box, "https://app.example.com", "s" * 40), 1)
+            self.assertEqual(acc.send_briefs(self.db, self.kev, self.box, "https://app.example.com", "s" * 40), 0)  # the cap covers 24 hours, not each run
 
 class OffByDefaultTests(unittest.TestCase):
     def test_public_app_has_no_account_routes(self):

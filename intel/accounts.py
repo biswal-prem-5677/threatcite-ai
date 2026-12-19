@@ -131,7 +131,8 @@ class LogMailer:
 
 def send_briefs(db, kev_db, mailer, base_url, secret, t=None):
     """Email each due subscriber the exploited CVEs for their products that they have not been sent yet."""
-    t, count, cap = t or now(), 0, int(os.environ.get("MAX_EMAILS_PER_DAY", "500"))
+    t, cap = t or now(), int(os.environ.get("MAX_EMAILS_PER_DAY", "500"))
+    count = start = db.execute("SELECT COUNT(*) FROM user WHERE last_sent>?", (iso(t - dt.timedelta(days=1)),)).fetchone()[0]  # sent in the last 24 hours
     for u in db.execute("SELECT * FROM user WHERE subscribed=1").fetchall():
         if count >= cap:
             break
@@ -164,4 +165,4 @@ def send_briefs(db, kev_db, mailer, base_url, secret, t=None):
             db.executemany("INSERT OR IGNORE INTO sent VALUES (?,?)", [(u["id"], c["cveID"]) for c in items])
             db.execute("UPDATE user SET last_sent=? WHERE id=?", (iso(t), u["id"]))
         count += 1
-    return count
+    return count - start
