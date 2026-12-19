@@ -56,6 +56,8 @@ const reported = (d) => Number((heading(d).match(/(\d+) reported/) || [])[1]);
   const full = reported(p.d);
   check("My environment trims the plan", trimmed > 0 && trimmed < full, `${trimmed} of ${full}`);
 
+  check("Defend: a report download is offered", !!p.d.querySelector("#out a[href^='/api/report?q=APT29']"));
+
   await ask(p, "new", "");
   check("What's new: list, feed link, and the old text is cleared", /newly exploited CVEs/.test(heading(p.d)) && !!p.d.querySelector("#out a[href^='/api/new.atom']") && p.d.getElementById("q").value === "");
 

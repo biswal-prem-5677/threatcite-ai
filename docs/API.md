@@ -92,7 +92,7 @@ Parameters: `q` (a group, software, campaign or technique), `p` (optional, comma
 
 Ranks mitigations by how many of the threat's directly reported techniques they cover, and lists the techniques with no mapped mitigation (`unmitigated_ids`) so you can plan detection for them. `through_software` counts extra techniques its tools could use; they are not counted in the ranking. `filtered_out` counts techniques hidden by `p`. `actions` rows are `[mitigation ID, name, techniques covered]`.
 
-`status`: `ok`, `unknown_entity` (with `suggestions`), `no_techniques`, `none_for_platforms`.
+`status`: `ok`, `unknown_entity` (with `suggestions`), `no_techniques`, `none_for_platforms`. The page offers the same result as a downloadable report (`/api/report`).
 
 ```json
 {
@@ -120,6 +120,12 @@ Ranks mitigations by how many of the threat's directly reported techniques they 
   ]
 }
 ```
+
+### `GET /api/report`
+
+Parameters: `q` (a group, software, campaign or technique), `p` (optional platforms, as for `/api/plan`).
+
+Returns a Markdown brief as a file download (`Content-Disposition: attachment`): a summary, the mitigations to do first, and for techniques with no mapped mitigation the log sources to collect, plus the data versions, source links and limits. Only names from the data and real platform names appear in the document, never the question text. Returns `404` with the same `status` values as `/api/plan` when there is nothing to report.
 
 ### `GET /api/match`
 
@@ -151,7 +157,7 @@ Ranks known groups by how many of those techniques they use, weighting technique
 
 Parameter: `q` (up to three techniques are answered).
 
-Returns ATT&CK detection strategies: which log sources and channels to collect, by platform. `rows` are `[strategy ID, title, platform, source, channel]`. `status`: `ok`, `unknown_technique`, `not_loaded`.
+Returns ATT&CK detection strategies: which log sources and channels to collect, by platform. `rows` are `[strategy ID, title, platform, source, channel]`. `status`: `ok`, `unknown_technique` (with `suggestions` of technique names), `not_loaded`.
 
 ```json
 {

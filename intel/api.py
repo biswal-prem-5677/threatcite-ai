@@ -6,7 +6,7 @@ from fastapi import FastAPI, Query, Request, Response
 from xml.sax.saxutils import escape, quoteattr
 from fastapi.responses import HTMLResponse, JSONResponse
 from contextlib import asynccontextmanager
-from . import cve, defend, detect, info, match, refresh
+from . import cve, defend, detect, info, match, refresh, report
 from .query import ask
 
 DB = os.environ.get("INTEL_DB", "data/attack.db")
@@ -136,6 +136,15 @@ def whoami(request: Request):
     """How this server sees your connection. Use it after deploying to check the proxy settings."""
     return {"ip": client_ip(request), "forwarded_for": request.headers.get("x-forwarded-for"),
             "proxy_hops": int(os.environ.get("TRUST_PROXY_HOPS", "1")) if os.environ.get("TRUST_PROXY") else None}
+
+@app.get("/api/report")
+def api_report(q: str = Q, p: str = Query("", max_length=200)):
+    """A downloadable Markdown brief for one threat."""
+    result = report.brief(DB, q, [x.strip() for x in p.split(",")])
+    if isinstance(result, dict):  # nothing to report, e.g. an unknown name
+        return JSONResponse(result, status_code=404)
+    name = re.sub(r"[^a-z0-9]+", "-", result.split("\n", 1)[0].lower()).strip("-")[:60] or "threat-brief"
+    return Response(result, media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.md"'})
 
 @app.get("/api/platforms")
 def api_platforms():

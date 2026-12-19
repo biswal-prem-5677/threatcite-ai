@@ -92,7 +92,7 @@ def _trigrams(s):
     s = f"  {s} "
     return {s[i:i + 3] for i in range(len(s) - 2)}
 
-def suggest(db, question, limit=3):
+def suggest(db, question, limit=3, kind=None):
     """Close names for a question that matched nothing, so a typo still gets help."""
     names, _ = _names(db)
     path = db.execute("PRAGMA database_list").fetchone()[2]
@@ -121,7 +121,11 @@ def suggest(db, question, limit=3):
                     best[n] = (score, gram)
     out = []
     for n in sorted(best, key=lambda n: (-best[n][0], n)):
-        display = db.execute("SELECT name FROM entity WHERE id=?", (next(iter(names[n])),)).fetchone()[0]
+        ids = list(names[n])
+        rows = [r for r in db.execute(f"SELECT name, kind FROM entity WHERE id IN ({marks(ids)})", ids) if not kind or r[1] == kind]
+        if not rows:
+            continue
+        display = rows[0][0]
         fixed = re.sub(re.escape(best[n][1]), display, question, count=1, flags=re.I)
         out.append({"name": display, "question": fixed if fixed != question else display})
     return list({o["name"]: o for o in out}.values())[:limit]

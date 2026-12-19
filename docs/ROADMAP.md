@@ -7,14 +7,14 @@ The jobs: understand a threat, know what to do first, decide whether a CVE is ur
 
 ## Built
 
-Plain questions in both directions; defence plans filtered to the platforms you run; CISA exploited-CVE lookup and a "What's new" list with an Atom feed; group matching; detection guidance; typo suggestions; shareable links and print-friendly pages; opt-in accounts with a product watchlist and digest emails (Free and Pro limits); a Docker image and Render blueprint.
+Plain questions in both directions; a downloadable Markdown report per threat; defence plans filtered to the platforms you run; CISA exploited-CVE lookup and a "What's new" list with an Atom feed; group matching; detection guidance; typo suggestions; shareable links and print-friendly pages; opt-in accounts with a product watchlist and digest emails (Free and Pro limits); a Docker image and Render blueprint.
 
 ## Not built, on purpose
 
 - **Payments.** Plans are set by hand. Wire a provider only after someone has said they would pay. Options are a merchant-of-record service or a payment gateway that supports your legal setup; ask an accountant which fits.
 - **AI-written answers.** They need a model and a way to measure their accuracy. Add them only if users ask for sentences instead of lists.
 - **Mobile and ICS ATT&CK.** Their names collide with Enterprise ones, which needs a design decision.
-- **Report export.** A Pro candidate; the print-friendly page covers the basic need.
+- **Branded or PDF reports.** The Markdown report is built; a logo, organisation name or PDF would be a Pro candidate.
 
 ## Next, in order
 
@@ -22,7 +22,7 @@ Plain questions in both directions; defence plans filtered to the platforms you 
 2. Build the Docker image once to confirm it. Its steps have run outside Docker; a full image build has not been confirmed.
 3. Turn on CI by moving `docs/ci.yml` to `.github/workflows/ci.yml`.
 4. Put it in front of five people from the target group and watch where they get stuck.
-5. If they would pay: test real email delivery, choose a payment provider, wire its webhook to `grant`, and add report export for Pro.
+5. If they would pay: test real email delivery, choose a payment provider, wire its webhook to `grant`, and decide what a Pro report adds.
 
 ## How to tell whether it is working
 

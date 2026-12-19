@@ -21,6 +21,7 @@ Plain-language answers about attackers, malware, techniques, CVEs and defences, 
 
 - **Two-way answers with sources**: "Which groups use Mimikatz?" and "What does APT29 use?" are the same question over the same facts. Every name links to its MITRE page.
 - **Defence plans that say what to do first**: mitigations ranked by how many of a threat's techniques they cover, techniques with no mapped mitigation flagged for detection instead, and everything trimmed to the platforms you run ("My environment").
+- **A report you can hand on**: one click turns a defence plan into a Markdown brief with what to do first, what to detect, data versions and source links.
 - **CVE urgency**: look up any CVE in CISA's exploited list, or see what was newly listed for your products, with an Atom feed you can follow in any feed reader. No account needed.
 - **Match what you see to known groups**: rank groups by the techniques you observed, weighting rare techniques higher, and say honestly when many groups tie.
 - **Detection guidance**: the log sources and channels to collect for a technique, by platform, from ATT&CK detection strategies.
@@ -35,7 +36,7 @@ Plain-language answers about attackers, malware, techniques, CVEs and defences, 
 | Tab | You give | You get |
 |---|---|---|
 | Ask | "Which groups use Mimikatz?", "Is CVE-2021-44228 exploited?" | Cited facts in either direction, or CISA's exploited-CVE record |
-| Defend | a group, tool or technique | The mitigations that cover the most of its techniques, and which techniques need detection instead |
+| Defend | a group, tool or technique | The mitigations that cover the most of its techniques, which techniques need detection instead, and a downloadable Markdown report to hand on |
 | Match | techniques you observed | Known groups that use them (a lead, not attribution) |
 | Detect | a technique | The logs and events to watch, by platform |
 | What's new | optional product names | CISA's newly listed exploited CVEs from the last 30 days, plus an Atom feed |
@@ -79,6 +80,7 @@ Every route is a read-only `GET` that returns JSON (the Atom feed excepted):
 |---|---|
 | `/api/ask?q=` | Cited facts, or a CISA record when the question has a CVE ID |
 | `/api/plan?q=&p=` | Ranked defence plan, optionally for given platforms |
+| `/api/report?q=&p=` | The same plan as a downloadable Markdown report |
 | `/api/match?q=` | Groups that use the techniques you list |
 | `/api/detect?q=` | Detection guidance for a technique |
 | `/api/new?days=&q=` · `/api/new.atom` | Newly exploited CVEs, as JSON and as a feed |
@@ -104,7 +106,7 @@ Dockerfile render.yaml requirements*.txt
 
 ## Verification (the honest version)
 
-- **Tests:** unit, command-line, mail, hostile-input and documentation tests (94% line coverage when last measured), plus a 12-step browser-flow script. Run `python -m unittest discover -s tests -t .` (needs `requirements-dev.txt`). What each test covers and the manual checklist are in [docs/TESTING.md](docs/TESTING.md).
+- **Tests:** unit, command-line, mail, hostile-input and documentation tests (95% line coverage when last measured), plus a 13-step browser-flow script. Run `python -m unittest discover -s tests -t .` (needs `requirements-dev.txt`). What each test covers and the manual checklist are in [docs/TESTING.md](docs/TESTING.md).
 - **Correctness:** `scripts/verify_source.py` recomputes answers from the raw ATT&CK file. 2,575 of 2,580 match; the other five are names that are also everyday words (such as "Net"), skipped on purpose. Use the ATT&CK ID for those.
 - **Speed**, on a shared test machine: 95th percentile 37 ms with 2 clients and 105 ms with 8 clients sending new questions nonstop; 12 ms for repeat questions.
 - **Not yet confirmed:** a full Docker image build, real email delivery through a mail service, and use by real people.

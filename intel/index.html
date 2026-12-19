@@ -71,6 +71,7 @@ if(r.total>r.facts.length&&r.facts.length<200){const b=el("button","Show up to 2
 if(r.actions){const s=sec(r.matched.join(", ")+": "+r.techniques+" reported techniques");
 line(s,"Do these first. Each covers the most of those techniques.").className="note";
 r.actions.forEach(([id,n,c])=>line(s,link(id)," "+n+" covers "+c));
+{const a=el("a","Download this as a report (Markdown)");a.href="/api/report?q="+encodeURIComponent(text)+pq();a.setAttribute("download","");line(s,a)}
 if(r.unmitigated_ids.length){const d=sec(r.unmitigated+" techniques have no mapped mitigation. Detect them instead.");
 line(d,...r.unmitigated_ids.slice(0,12).flatMap(i=>[link(i)," "]))}
 if(r.filtered_out>0)line(sec("Hidden by My environment"),r.filtered_out+" techniques do not apply to the platforms you selected.").className="note";

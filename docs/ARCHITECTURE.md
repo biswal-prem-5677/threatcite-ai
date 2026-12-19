@@ -49,6 +49,7 @@ Query routes open the database read-only and reuse answers from an in-memory cac
 - **Plans count direct techniques only.** Techniques reachable through a group's software are shown but not ranked, to avoid overstating coverage.
 - **Match reports ties.** Many groups share common techniques; the response says how many tie instead of presenting an arbitrary order as a ranking.
 - **Read-only by default.** Requests never write. The only writes are the CISA refresh and, if enabled, accounts.
+- **Detection rows pair an analytic's platform with its log sources.** ATT&CK v20.1 has 1,773 analytics and each lists exactly one platform, so this is exact. If a future version lists several, `detect.load` logs a warning.
 - **Plain-text UI.** Results are built with `textContent`, never HTML, so data cannot inject markup.
 
 ## Verification

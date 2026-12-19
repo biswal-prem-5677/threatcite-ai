@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). There are no tag
 ## Unreleased
 
 ### 2026-12-18
+- Added a downloadable Markdown threat report (`/api/report`, linked from Defend results) and typo suggestions for the Detect tab.
 - Added tests for the command line, the SMTP sender, the background loops and startup (line coverage 78% to 94%), a repeatable 12-step browser-flow script (`tests/ui/flows.js`), and `docs/TESTING.md` with a per-file test guide and a manual checklist.
 - Fixed `plan` failing, and the page showing "null", for an entity without an ATT&CK ID; it now falls back to the name.
 - Refreshed the README to match the owner's other projects: banner, badge row, key features, architecture overview, verification section and docs table. Added `assets/banner.svg` and `assets/social-preview.png`.

@@ -29,3 +29,8 @@ class SuggestTests(unittest.TestCase):
 
     def test_plan_suggests_too(self):
         self.assertEqual(defend.plan(self.db, "Phishng")["suggestions"][0]["name"], "Phishing")
+
+    def test_detect_only_suggests_techniques(self):
+        from intel import detect
+        self.assertEqual(detect.guide(self.db, "Phishng")["suggestions"][0]["name"], "Phishing")
+        self.assertEqual(detect.guide(self.db, "Mimikats")["suggestions"], [])  # software, not a technique
