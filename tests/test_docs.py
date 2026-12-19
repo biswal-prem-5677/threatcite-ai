@@ -34,6 +34,11 @@ class DocsTests(unittest.TestCase):
                     broken.append(f"{doc} -> {target}")
         self.assertEqual(broken, [])
 
+    def test_every_test_file_is_described_in_the_testing_guide(self):
+        doc = read("docs/TESTING.md")
+        names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "tests", "test_*.py")))
+        self.assertEqual([n for n in names if f"`{n}`" not in doc], [], "test files missing from docs/TESTING.md")
+
     def test_security_doc_matches_reality(self):
         text = read("SECURITY.md")
         self.assertIn("Accounts mode", text)

@@ -30,10 +30,10 @@ def plan(path, text, top=5, platforms=None):
             return {"status": "no_techniques", "through_software": len(via)}
         d = list(direct)
         base = f"FROM fact f JOIN entity e ON e.id=f.src WHERE f.rel='mitigates' AND f.dst IN ({marks(d)})"
-        actions = db.execute(f"SELECT e.attack_id, e.name, COUNT(DISTINCT f.dst) {base} "
+        actions = db.execute(f"SELECT COALESCE(e.attack_id, e.name), e.name, COUNT(DISTINCT f.dst) {base} "
                              "GROUP BY e.id ORDER BY 3 DESC, e.name LIMIT ?", d + [top]).fetchall()
         covered = db.execute(f"SELECT COUNT(DISTINCT f.dst) {base}", d).fetchone()[0]
-        gone = [r[0] for r in db.execute(f"SELECT attack_id FROM entity WHERE id IN ({marks(d)}) AND id NOT IN "
+        gone = [r[0] for r in db.execute(f"SELECT COALESCE(attack_id, name) FROM entity WHERE id IN ({marks(d)}) AND id NOT IN "
                                          f"(SELECT f.dst {base}) ORDER BY attack_id", d + d)]
         names = [r[0] for r in db.execute(f"SELECT name FROM entity WHERE id IN ({m}) ORDER BY name", ids)]
     finally:

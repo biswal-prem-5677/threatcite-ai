@@ -13,6 +13,7 @@ python -m unittest discover -s tests -t .            # the tests use small fixtu
 ## Before you open a pull request
 
 - Add or update a test for any behaviour you change. Tests use small fixtures, not the real data.
+- Add new test files to the table in [docs/TESTING.md](docs/TESTING.md); `tests/test_docs.py` checks it.
 - Keep the docs true. `tests/test_docs.py` fails if a route or setting is missing from [docs/API.md](docs/API.md) or [docs/CONFIGURATION.md](docs/CONFIGURATION.md), or if a relative link is broken. Update [CHANGELOG.md](CHANGELOG.md).
 - If you change answers, run `python scripts/verify_source.py` (needs `data/attack.json`): it compares answers with the raw ATT&CK file.
 - Keep the standard library first. A new dependency needs a reason, a pin and a clean `pip-audit`.

@@ -104,7 +104,7 @@ Dockerfile render.yaml requirements*.txt
 
 ## Verification (the honest version)
 
-- **Tests:** unit tests, hostile-input tests on every route, and a test that fails when the docs drift from the code. Run `python -m unittest discover -s tests -t .` (needs `requirements-dev.txt`).
+- **Tests:** unit, command-line, mail, hostile-input and documentation tests (94% line coverage when last measured), plus a 12-step browser-flow script. Run `python -m unittest discover -s tests -t .` (needs `requirements-dev.txt`). What each test covers and the manual checklist are in [docs/TESTING.md](docs/TESTING.md).
 - **Correctness:** `scripts/verify_source.py` recomputes answers from the raw ATT&CK file. 2,575 of 2,580 match; the other five are names that are also everyday words (such as "Net"), skipped on purpose. Use the ATT&CK ID for those.
 - **Speed**, on a shared test machine: 95th percentile 37 ms with 2 clients and 105 ms with 8 clients sending new questions nonstop; 12 ms for repeat questions.
 - **Not yet confirmed:** a full Docker image build, real email delivery through a mail service, and use by real people.
@@ -118,6 +118,7 @@ Dockerfile render.yaml requirements*.txt
 | [Deployment and operations](docs/DEPLOYMENT.md) | Docker, Render, proxies, accounts, logs, data freshness |
 | [Architecture](docs/ARCHITECTURE.md) | How it works and why it is built this way |
 | [Security](SECURITY.md) | Controls, limits, how to report a problem |
+| [Testing](docs/TESTING.md) | What each test covers, the manual checklist, how to measure coverage |
 | [Roadmap](docs/ROADMAP.md) | What is built, what is not, what is next |
 | [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Data notices](NOTICE.md) | |
 
