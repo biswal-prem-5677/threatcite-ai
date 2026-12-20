@@ -2,6 +2,11 @@
   "name": "threatcite-ui-flows",
   "private": true,
   "description": "Browser-flow smoke test for threatcite-ai (simulated browser, no real browser needed)",
-  "scripts": { "test": "node flows.js" },
-  "devDependencies": { "jsdom": "31.3.0" }
+  "scripts": {
+    "test": "node flows.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "jsdom": "31.3.0"
+  }
 }

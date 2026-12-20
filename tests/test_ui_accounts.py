@@ -23,7 +23,8 @@ class SignedInScreensTest(unittest.TestCase):
             db = os.path.join(d, "t.db")
             build(DATA, db)
             env = {**os.environ, "INTEL_DB": db, "INTEL_USERS_DB": os.path.join(d, "u.db"), "USERS_ENABLED": "1", "SECRET_KEY": "k" * 40,
-                   "BASE_URL": f"http://localhost:{port}", "RATE_LIMIT": "100000", "PYTHONPATH": ROOT}
+                   "BASE_URL": f"http://localhost:{port}", "RATE_LIMIT": "100000", "PYTHONPATH": ROOT,
+                   "PRIVACY_URL": "https://example.com/privacy", "TERMS_URL": "https://example.com/terms"}
             logpath = os.path.join(d, "server.log")
             with open(logpath, "w") as log:
                 server = subprocess.Popen([sys.executable, "-m", "uvicorn", "intel.api:app", "--port", str(port)], env=env, stdout=log, stderr=log, cwd=ROOT)

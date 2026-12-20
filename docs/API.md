@@ -223,7 +223,7 @@ Same parameters as `/api/new`. Returns the list as an Atom feed (`application/at
 
 ### `GET /api/config`
 
-`{"accounts": false}`: whether accounts are switched on.
+`{"accounts": false, "privacy": null, "terms": null}`: whether accounts are switched on, and the privacy-policy and terms links if configured (https only).
 
 ### `GET /api/whoami`
 

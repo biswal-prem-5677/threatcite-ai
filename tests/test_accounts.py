@@ -135,7 +135,7 @@ class AccountTests(unittest.TestCase):
 class OffByDefaultTests(unittest.TestCase):
     def test_public_app_has_no_account_routes(self):
         c = TestClient(api.app)
-        self.assertEqual(c.get("/api/config").json(), {"accounts": False})
+        self.assertEqual(c.get("/api/config").json(), {"accounts": False, "privacy": None, "terms": None})
         for method, path in (("get", "/api/me"), ("post", "/api/auth/request"), ("post", "/auth/verify"), ("delete", "/api/me")):
             self.assertEqual(getattr(c, method)(path).status_code, 404, path)
 

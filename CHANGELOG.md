@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). There are no tag
 ## Unreleased
 
 ### 2026-12-18
+- Added `PRIVACY_URL` and `TERMS_URL`: links in the footer and on the sign-in form, and accounts on a public address now refuse to start without a privacy link.
+- Added an axe-core accessibility audit (`tests/ui/a11y.js`) over 8 screen states with a self-check; it found no violations.
 - Changed `plan`, the report and the page: a threat with no directly reported techniques now gets a plan from its software's techniques, clearly labelled, instead of "nothing recorded".
 - Added typo suggestions to the Match tab, and a repeatable test of the signed-in screens (`tests/test_ui_accounts.py` with `tests/ui/accounts.js`). `docs/ci.yml` now installs Node so CI runs it.
 - Added a downloadable Markdown threat report (`/api/report`, linked from Defend results) and typo suggestions for the Detect tab.

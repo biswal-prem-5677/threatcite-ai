@@ -33,11 +33,11 @@ Move `docs/ci.yml` to `.github/workflows/ci.yml` using GitHub's web editor. It r
 
 ## Accounts and email alerts
 
-Off by default. To turn them on set `USERS_ENABLED=1`, `SECRET_KEY`, `BASE_URL`, `SMTP_HOST` and `MAIL_FROM` (see [CONFIGURATION.md](CONFIGURATION.md)), and put `INTEL_USERS_DB` on a persistent disk, because most hosts wipe a container's files on redeploy. Back that file up.
+Off by default. To turn them on set `USERS_ENABLED=1`, `SECRET_KEY`, `BASE_URL`, `SMTP_HOST`, `MAIL_FROM` and `PRIVACY_URL` (the link to your published privacy policy; also set `TERMS_URL` if you have terms) (see [CONFIGURATION.md](CONFIGURATION.md)), and put `INTEL_USERS_DB` on a persistent disk, because most hosts wipe a container's files on redeploy. Back that file up.
 Until a payment provider is connected, set plans by hand: `python -m intel grant someone@example.com pro 30`.
 
 **What is stored:** email address, plan and expiry, product list, which CVEs were emailed, and when. Sign-in links and sessions are stored only as hashes. No IP addresses, question text or tracking are stored. Users can delete their data from the page and unsubscribe from any email.
-**Before collecting emails publicly:** publish a privacy policy and terms that match the list above, and check the email and data-protection rules where your users live. This is not legal advice.
+**Before collecting emails publicly:** publish a privacy policy and terms that match the list above (the app will not start on a public address without `PRIVACY_URL`), and check the email and data-protection rules where your users live. This is not legal advice.
 
 ## Running it
 

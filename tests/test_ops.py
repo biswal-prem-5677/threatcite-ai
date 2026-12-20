@@ -104,5 +104,10 @@ class BackgroundJobTests(unittest.TestCase):
         with patch.dict(os.environ, {"SECRET_KEY": "k" * 40, "BASE_URL": "ftp://nope"}):
             with self.assertRaises(RuntimeError):
                 accounts_api.check_config()
-        with patch.dict(os.environ, {**good, "BASE_URL": "https://app.example.com", "SMTP_HOST": "mail.example.com", "MAIL_FROM": "a@example.com"}):
+        public = {**good, "BASE_URL": "https://app.example.com", "SMTP_HOST": "mail.example.com", "MAIL_FROM": "a@example.com"}
+        with patch.dict(os.environ, public):
+            os.environ.pop("PRIVACY_URL", None)
+            with self.assertRaises(RuntimeError):  # a public site collecting emails must link a privacy policy
+                accounts_api.check_config()
+        with patch.dict(os.environ, {**public, "PRIVACY_URL": "https://example.com/privacy"}):
             accounts_api.check_config()

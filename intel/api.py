@@ -129,7 +129,8 @@ def api_plan(q: str = Q, p: str = Query("", max_length=200)):
 
 @app.get("/api/config")
 def config():
-    return {"accounts": os.environ.get("USERS_ENABLED") == "1"}
+    https = lambda v: v if v.startswith("https://") else None  # only https links are ever shown
+    return {"accounts": os.environ.get("USERS_ENABLED") == "1", "privacy": https(os.environ.get("PRIVACY_URL", "")), "terms": https(os.environ.get("TERMS_URL", ""))}
 
 @app.get("/api/whoami")
 def whoami(request: Request):

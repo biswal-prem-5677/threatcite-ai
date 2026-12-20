@@ -24,6 +24,8 @@ def check_config():
         raise RuntimeError("USERS_ENABLED=1 needs BASE_URL set to your public https address")
     if not base.startswith("http://localhost") and not (os.environ.get("SMTP_HOST") and os.environ.get("MAIL_FROM")):
         raise RuntimeError("USERS_ENABLED=1 needs SMTP_HOST and MAIL_FROM to send sign-in links")
+    if base.startswith("https://") and not os.environ.get("PRIVACY_URL", "").startswith("https://"):
+        raise RuntimeError("USERS_ENABLED=1 on a public address needs PRIVACY_URL set to the https link of your privacy policy")
 
 def get_db():
     db = acc.connect(users_db_path())

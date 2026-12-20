@@ -6,7 +6,7 @@ How the project is tested, what each test file covers, what is checked by hand, 
 
 ```
 pip install -r requirements.txt -r requirements-dev.txt
-python -m unittest discover -s tests -t .      # 92 tests, about a second, no network needed
+python -m unittest discover -s tests -t .      # 93 tests, about a second, no network needed
 ```
 
 Measure coverage: `pip install coverage`, then `coverage run --source=intel -m unittest discover -s tests -t .` and `coverage report -m`.
@@ -41,6 +41,7 @@ The tests use small fixtures, never the real data.
 |---|---|---|
 | `scripts/verify_source.py` | Answers against the raw ATT&CK file for every entity with an unambiguous name (2,575 of 2,580 match; the rest are names that are ordinary words) | `python scripts/verify_source.py` after `fetch` and `ingest` |
 | `tests/ui/accounts.js` | The signed-in screens (run by `test_ui_accounts.py`, which starts a server and signs two people in) | `cd tests/ui && npm ci`, then the unit tests run it |
+| `tests/ui/a11y.js` | Accessibility audit with axe-core (WCAG 2.0/2.1 A and AA plus best practices) over 8 screen states, with a self-check that it catches known problems. Colour contrast is excluded because it needs a real browser; it is checked by calculation | `cd tests/ui && npm ci && node a11y.js http://localhost:8000 [accounts-server-url]` |
 | `tests/ui/flows.js` | 13 browser flows in a simulated browser against a running server with the real data: tabs, cited facts, show all, typo suggestion, shared link, platform filter, What's new, stale-response protection | `cd tests/ui && npm ci && node flows.js http://localhost:8000` (also works against a deployed address) |
 | `scripts/loadtest.py` | Latency under load | Start the server with a high `RATE_LIMIT`, then `python scripts/loadtest.py http://localhost:8000 8 100 --cold` |
 
@@ -55,7 +56,7 @@ Automation cannot see these. "Done" means checked in a simulated browser or on a
 | Dark mode | Switch the system to dark; text stays readable (contrast was computed, not viewed) | Not yet done |
 | Print layout | Print or save as PDF from the Defend tab: tabs and form are hidden, links show their addresses | Not yet done |
 | Keyboard only | Tab through tabs, box, buttons and results; Enter searches; focus is always visible | Not yet done |
-| Screen reader | Tabs, results and the sign-in form are announced sensibly | Not yet done |
+| Screen reader | Tabs, results and the sign-in form are announced sensibly | Not yet done (axe-core found no violations in a simulated browser) |
 | Copy as text | Click it in a real browser on https or localhost; paste shows the link and results | Not yet done |
 | My environment is remembered | Tick a platform, reload; it stays ticked | Not yet done |
 | Feed in a reader | Subscribe to `/api/new.atom?q=microsoft` in a feed reader app | Parsed by a feed library only |

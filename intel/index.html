@@ -101,9 +101,14 @@ const label=()=>$("envsum").textContent=plats().length?"My environment: "+plats(
 const urlp=new URLSearchParams(location.search).get("p");
 const ready=fetch("/api/platforms").then(r=>r.json()).then(({platforms})=>{const keep=urlp?urlp.split(","):saved();platforms.forEach(p=>{const l=el("label",null,"opt"),i=el("input");i.type="checkbox";i.value=p;i.checked=keep.includes(p);
 i.onchange=()=>{try{localStorage.setItem("plats",JSON.stringify(plats()))}catch{}label();if(mode==="plan"&&q.value)run(q.value,"replace")};l.append(i," "+p);$("plats").append(l)});label()}).catch(()=>{});
-const cfgReady=fetch("/api/config").then(r=>r.json()).then(c=>{if(c.accounts){MODES.alerts=["My alerts","",[]];addTab("alerts","My alerts")}}).catch(()=>{});
+function ext(t,u){const a=el("a",t);a.href=u;a.target="_blank";a.rel="noopener noreferrer";return a}
+let LEGAL={};
+const cfgReady=fetch("/api/config").then(r=>r.json()).then(c=>{LEGAL={privacy:c.privacy,terms:c.terms};
+if(c.privacy||c.terms){const f=el("p");[["Privacy policy",c.privacy],["Terms",c.terms]].filter(x=>x[1]).forEach(([t,u],i)=>{if(i)f.append(" · ");f.append(ext(t,u))});document.querySelector("footer").append(f)}
+if(c.accounts){MODES.alerts=["My alerts","",[]];addTab("alerts","My alerts")}}).catch(()=>{});
 async function panel(){out.replaceChildren();const r=await fetch("/api/me");
 if(r.status===401){const s=sec("Get alerts by email");line(s,"Enter your email and we send a sign-in link. No password needed.");
+if(LEGAL.privacy||LEGAL.terms){const p=line(s,"By continuing you accept the ");[["privacy policy",LEGAL.privacy],["terms",LEGAL.terms]].filter(x=>x[1]).forEach(([t,u],i)=>{if(i)p.append(" and the ");p.append(ext(t,u))});p.append(".")}
 const i=el("input");i.type="email";i.autocomplete="email";i.placeholder="you@company.com";i.setAttribute("aria-label","Your email");
 const b=el("button","Send sign-in link","go");b.type="button";
 b.onclick=async()=>{b.disabled=true;const x=await fetch("/api/auth/request",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:i.value})});

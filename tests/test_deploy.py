@@ -47,3 +47,8 @@ class DeployTests(unittest.TestCase):
         for bad in ("javascript:alert(1)", "http://insecure.example", ""):
             with patch.dict(os.environ, {"INTEREST_URL": bad}):
                 self.assertNotIn("Tell us", self.c.get("/").text)
+
+    def test_privacy_and_terms_links_are_https_only(self):
+        with patch.dict(os.environ, {"PRIVACY_URL": "https://example.com/privacy", "TERMS_URL": "javascript:alert(1)"}):
+            cfg = self.c.get("/api/config").json()
+        self.assertEqual((cfg["privacy"], cfg["terms"]), ("https://example.com/privacy", None))

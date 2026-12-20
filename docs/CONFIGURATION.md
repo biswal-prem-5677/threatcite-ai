@@ -24,6 +24,8 @@ All settings are environment variables. Everything is optional except where note
 | `SMTP_HOST`, `MAIL_FROM` | required | Mail server and sender address. Without `SMTP_HOST`, emails are only printed to the log, and only on a `localhost` base URL. |
 | `SMTP_PORT` | `587` | `587` uses STARTTLS, `465` uses TLS. |
 | `SMTP_USER`, `SMTP_PASSWORD` | unset | Mail server login. |
+| `PRIVACY_URL` | required on a public address | `https://` link to your privacy policy. Shown in the footer and on the sign-in form. The app refuses to start with accounts on a public address without it. |
+| `TERMS_URL` | unset | `https://` link to your terms. Shown with the privacy link. |
 | `INTEL_USERS_DB` | `data/users.db` | Accounts database. Keep it on persistent storage. |
 | `MAX_EMAILS_PER_DAY` | `500` | Cap on digest emails sent in any 24 hours. |
 | `MAX_LINKS_PER_DAY` | `300` | Cap on sign-in links requested per day. |

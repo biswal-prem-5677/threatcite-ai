@@ -32,6 +32,9 @@ const message = (d) => [...d.querySelectorAll("#out p")].map((p) => p.textConten
   button(d, "Sign out").click(); await wait(800);
   check("signing out returns to the sign-in form", heading(d) === "Get alerts by email", heading(d));
   d = await open("");
+  const hrefs = [...d.querySelectorAll("#out a")].map((a) => a.href), footer = [...d.querySelectorAll("footer a")].map((a) => a.href);
+  check("the sign-in form links the privacy policy and terms", hrefs.includes("https://example.com/privacy") && hrefs.includes("https://example.com/terms"), hrefs.join(" "));
+  check("the footer links them too", footer.includes("https://example.com/privacy"));
   d.querySelector("#out input").value = "someone@example.com";
   button(d, "Send sign-in link").click(); await wait(800);
   check("asking for a sign-in link tells the person to check their email", heading(d) === "Check your email", heading(d));
